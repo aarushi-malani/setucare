@@ -3,7 +3,7 @@
 **Voice-first OPD companion for Indian government and multi-specialty hospitals.**
 A patient scans the QR code on their paper OPD slip, picks a language by voice, and talks. There's no app download, no signup and no typing.
 
-🔗 **Live demo:** `https://<your-username>.github.io/setucare/` (Chrome, allow the microphone)
+🔗 **Live demo:** https://aarushi-malani.github.io/setucare/ (Chrome, allow the microphone)
 
 ---
 
@@ -17,10 +17,10 @@ Indian public hospitals have digitised their backend, but patients still navigat
 ## The solution
 | Beat | What SetuCare does |
 |---|---|
-| 🧭 **Landmark navigation** | Uses physical anchors ("walk past the canteen to the blue billing desk"). It never shows 2D maps or distances in metres. |
-| ⏱️ **Live queue** | Reads the wait calmly ("2 patients ahead, ~15 min, sit comfortably"), so patients don't crowd the doctor's door. |
-| 💊 **Pharmacist-verified medicine guide** | Unlocks only after a 1-click pharmacist check plus the patient's OTP. Explains dosage by **strip colour** and everyday measures ("4 steel glasses of water"), compares with the last visit, and makes a **20-second Family Mode** WhatsApp recap. |
-| 🏠 **Home care** | Saved audio prescription, dose reminders, and a **Day-14 voice rebooking** prompt ("Haan, agle hafte subah ka book kar do" → Tuesday 10:00 AM, token pre-reserved). |
+| 1. **Landmark navigation** | Uses physical anchors ("walk past the canteen to the blue billing desk"). It never shows 2D maps or distances in metres. |
+| 2. **Live queue** | Reads the wait calmly ("2 patients ahead, ~15 min, sit comfortably"), so patients don't crowd the doctor's door. |
+| 3. **Pharmacist-verified medicine guide** | Unlocks only after a 1-click pharmacist check plus the patient's OTP. Explains dosage by **strip colour** and everyday measures ("4 steel glasses of water"), compares with the last visit, and makes a **20-second Family Mode** WhatsApp recap. |
+| 4. **Home care** | Saved audio prescription, dose reminders, and a **Day-14 voice rebooking** prompt ("Haan, agle hafte subah ka book kar do" → Tuesday 10:00 AM, token pre-reserved). |
 
 ### Two-tier privacy
 - **Tier 1, the paper slip (expires after 24h, no login):** unlocks only logistics, meaning directions and queue. A lost slip leaks no medical history.
@@ -51,7 +51,7 @@ Deep link (what a real slip QR would encode): `?p=sunita&lang=hi`
 
 ## Run it locally (one command)
 ```bash
-git clone https://github.com/<your-username>/setucare.git
+git clone https://github.com/aarushi-malani/setucare.git 
 cd setucare
 docker compose up --build
 ```
