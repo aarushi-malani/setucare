@@ -21,7 +21,7 @@
 html,body{margin:0;height:100%}
 body{font-family:'Mukta',system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--ink);
   background:radial-gradient(1200px 600px at 20% 0%,#FFE9CF 0%,transparent 60%),radial-gradient(900px 600px at 100% 100%,#D9EFEA 0%,transparent 55%),#F6EEE2;
-  display:flex;align-items:center;justify-content:center;gap:40px;padding:24px;min-height:100vh}
+  display:flex;align-items:center;justify-content:center;padding:16px;min-height:100dvh}
 button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
 .side{max-width:300px;color:var(--ink2);font-size:15px;line-height:1.45}
 .side h1{font-size:34px;line-height:1;margin:0 0 6px;color:var(--ink);font-weight:800;letter-spacing:-.5px}
@@ -33,9 +33,9 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .side kbd{font-family:'JetBrains Mono',monospace;background:var(--saffron-l);padding:1px 6px;border-radius:6px;font-size:12px}
 @media (max-width:900px){.side{display:none}}
 
-.frame{width:390px;height:844px;border-radius:46px;overflow:hidden;position:relative;background:var(--bg);
+.frame{width:min(390px,100vw);height:min(844px,calc(100dvh - 32px));border-radius:40px;overflow:hidden;position:relative;background:var(--bg);
   box-shadow:0 0 0 10px #1d1d1f,0 0 0 11px #3a3a3c,0 40px 80px rgba(60,30,0,.35);flex-shrink:0}
-@media (max-width:500px){body{padding:0;display:block}.frame{width:100vw;height:100dvh;border-radius:0;box-shadow:none}}
+@media (max-width:500px),(max-height:620px){body{padding:0;display:block}.frame{width:100vw;height:100dvh;border-radius:0;box-shadow:none}}
 .screen{position:absolute;inset:0;display:none;flex-direction:column}
 .screen.active{display:flex;animation:fade .3s ease}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
@@ -355,21 +355,17 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .famBtn{background:linear-gradient(180deg,#2BC066,#1FA855)}
 .hero{background:linear-gradient(135deg,#0D6E66,#0A4F49 60%,#083F3A);position:relative;overflow:hidden}
 .hero:after{content:"";position:absolute;right:-30px;top:-30px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.08)}
+
+.hosp{display:flex;align-items:center;gap:9px;min-width:0}
+.hlogo{width:36px;height:36px;border-radius:11px;background:var(--teal);color:#fff;display:grid;place-items:center;font-size:20px;font-weight:800;flex-shrink:0;box-shadow:0 3px 0 #06463F}
+.hn1{font-family:'Baloo 2','Mukta',sans-serif;font-weight:800;font-size:17px;line-height:1.1;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.hn2{font-size:12.5px;color:var(--ink2);font-weight:600;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hn2 b{color:var(--saffron-d)}
+.tokpill{font-family:'Mukta',sans-serif;font-size:13px;padding:1px 8px}
+@media (max-height:760px){.slip{font-size:11px;padding:12px 14px 10px}.slip .tok{font-size:32px}.cta{min-height:56px;margin-top:14px}.bigmic{width:100px;height:100px}.arrow{width:80px;height:80px}.ring{transform:scale(.88);margin:-6px}}
 </style>
 </head>
 <body>
-
-<aside class="side" aria-hidden="true">
-  <h1>Setu<span>Care</span></h1>
-  <div class="tag">A hospital where no patient ever has to read a sign.</div>
-  <div>Scan the paper OPD slip → pick a language by voice → just talk.</div>
-  <ol>
-    <li><b>Where do I go?</b> Landmark directions, no maps</li>
-    <li><b>When will I be seen?</b> Live queue, calmly spoken</li>
-    <li><b>What did the doctor say?</b> Pharmacist-verified medicine guide behind a 4-digit OTP</li>
-  </ol>
-  <div class="note">🎙️ Best in <b>Chrome</b> (desktop or Android). Allow the microphone.<br>⚙️ The gear icon opens <b>Demo Controls</b>. For a 2-minute tour, press <b>▶ Judge Demo</b>.<br>No mic? Type in the Demo Controls text box. Try <kbd>ab kahan jaayein?</kbd></div>
-</aside>
 
 <main class="frame" id="frame">
   <div class="gbar" id="gbar"><span>▶</span><span class="gs" id="gstep">Guided demo</span><button onclick="stopGuided()">Stop</button></div>
@@ -377,14 +373,12 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
   <!-- ============ SCREEN 1: SLIP SCANNER ============ -->
   <section class="screen active" id="s-scan">
     <div class="topbar">
-      <div class="brand"><div class="logo">${logo}</div>SetuCare</div>
+      <div class="hosp"><div class="hlogo">✚</div><div><div class="hn1">Navjeevan Civic Hospital</div><div class="hn2">Multi-Specialty · OPD Help · <b>SetuCare</b></div></div></div>
       <div class="sp"></div>
       <button class="iconbtn gear" onclick="openDrawer()" aria-label="Demo controls">${gear}</button>
     </div>
     <div class="body">
-      <div class="banner"><div class="bt1">A hospital where no one<br>has to read a sign.</div><div class="bt2">अपनी OPD पर्ची स्कैन करें · बोलकर पूछें</div>
-        <div class="trust"><span>📵 No app</span><span>🔓 No login</span><span>🗣️ 23 languages</span></div></div>
-      <div class="lsec" style="margin-top:14px">Choose a demo OPD slip</div>
+      <div class="lsec" style="margin-top:4px">Select OPD slip</div>
       <div class="ptabs" id="ptabs"></div>
       <div class="slip" id="slip"></div>
       <button class="cta" id="scanBtn" onclick="doScan()">${qrIcon} Scan OPD QR Code</button>
@@ -397,7 +391,7 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
   <section class="screen" id="s-lang">
     <div class="topbar">
       <button class="iconbtn" onclick="go('scan')" aria-label="Back">${back}</button>
-      <div class="brand" style="font-size:17px">SetuCare <span class="tokpill" id="langTok">#42</span></div>
+      <div class="hosp"><div><div class="hn1">Navjeevan Hospital <span class="tokpill" id="langTok">#42</span></div><div class="hn2">SetuCare · Choose language</div></div></div>
       <div class="sp"></div>
       <button class="iconbtn gear" onclick="openDrawer()" aria-label="Demo controls">${gear}</button>
     </div>
@@ -417,7 +411,7 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
   <!-- ============ SCREEN 3: COMPANION ============ -->
   <section class="screen" id="s-main">
     <div class="topbar">
-      <div class="brand" style="font-size:18px"><div class="logo" style="width:30px;height:30px">${logoSm}</div>SetuCare <span class="tokpill" id="mainTok">#42</span></div>
+      <div class="hosp"><div class="hlogo">✚</div><div><div class="hn1">Navjeevan Hospital <span class="tokpill" id="mainTok">#42</span></div><div class="hn2">SetuCare · OPD companion</div></div></div>
       <div class="sp"></div>
       <button class="iconbtn" onclick="S.langReturn='main';go('lang')" id="langBtn">${globe}<span id="langBtnTxt">हिं</span></button>
       <button class="iconbtn gear" onclick="openDrawer()" aria-label="Demo controls">${gear}</button>
@@ -434,7 +428,7 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
   <section class="screen" id="s-home">
     <div class="topbar">
       <button class="iconbtn" onclick="leaveHome()" aria-label="Back">${back}</button>
-      <div class="brand" style="font-size:18px">SetuCare <small id="homeTitle">Home</small></div>
+      <div class="hosp"><div><div class="hn1">SetuCare <small id="homeTitle" style="font-weight:600;color:var(--ink2)">Home</small></div><div class="hn2">Navjeevan Hospital · Patient vault</div></div></div>
       <div class="sp"></div>
       <button class="iconbtn" onclick="S.langReturn='home';go('lang')">${globe}<span id="langBtnTxt2">हिं</span></button>
       <button class="iconbtn gear" onclick="openDrawer()" aria-label="Demo controls">${gear}</button>
@@ -1232,7 +1226,7 @@ function renderMain(){
   $("langBtnTxt").textContent=SHORT[S.lang];
   const p=P(), hr=new Date().getHours();
   const hi={en:"Namaste",hi:"नमस्ते",mr:"नमस्कार"}[S.lang], hon=S.lang==="hi"?" जी":"";
-  $("hello").innerHTML=`<div class="av">${L(p.name).split(" ").map(w=>w[0]).join("").slice(0,2)}</div><div style="flex:1;min-width:0"><div class="hl1">${hi}, ${L(p.name).split(" ")[0]}${hon} 🙏</div><div class="hl2">${L(DB.hospital.name)}</div></div><span class="tier">${I.lock.replace('width="30" height="30"','width="11" height="11"')} 24h</span>`;
+  $("hello").innerHTML=`<div class="av">${L(p.name).split(" ").map(w=>w[0]).join("").slice(0,2)}</div><div style="flex:1;min-width:0"><div class="hl1">${hi}, ${L(p.name).split(" ")[0]}${hon} 🙏</div><div class="hl2">${L(D().dept)} · ${L(D().room)}</div></div><span class="tier">${I.lock.replace('width="30" height="30"','width="11" height="11"')} 24h</span>`;
   renderDir(); renderQueue(); renderMed();
 }
 function flash(id){ const e=$(id); if(!e) return; e.scrollIntoView({behavior:"smooth",block:"nearest"}); e.animate([{boxShadow:"0 0 0 0 rgba(232,113,10,.0)"},{boxShadow:"0 0 0 5px rgba(232,113,10,.45)"},{boxShadow:"0 0 0 0 rgba(232,113,10,0)"}],{duration:1100}); }
