@@ -3,7 +3,7 @@
 **Voice-first OPD companion for Indian government and multi-specialty hospitals.**
 A patient scans the QR code on their paper OPD slip, picks a language by voice, and talks. There's no app download, no signup and no typing.
 
-🔗 **Live demo:** https://aarushi-malani.github.io/setucare/  (best in **Chrome** on desktop or Android; allow the microphone)
+🔗 **Live demo:** `https://<your-username>.github.io/setucare/` (Chrome, allow the microphone)
 
 ---
 
@@ -49,7 +49,21 @@ Indian public hospitals have digitised their backend, but patients still navigat
 
 Deep link (what a real slip QR would encode): `?p=sunita&lang=hi`
 
+## Run it locally (one command)
+```bash
+git clone https://github.com/<your-username>/setucare.git
+cd setucare
+docker compose up --build
+```
+Then open **http://localhost:3000** in Chrome and allow the microphone.
+
+- No API keys, secrets or `.env` file are needed. `.env.example` is only a placeholder.
+- The container is `nginx:alpine` serving the app on port **3000**. Every path loads the app, so deep links like `http://localhost:3000/?p=sunita&lang=hi` work.
+- Voice needs a secure context. `localhost` counts as one. If you open it over plain `http://<ip>:3000` from another machine, the browser blocks the mic, and SetuCare switches to its built-in text input automatically.
+
+No Docker? Any static server works: `python3 -m http.server 3000`, then open http://localhost:3000.
+
 ## Tech
-One self-contained `index.html` with no build step, no backend and no API keys, so it runs on GitHub Pages as-is. The mock hospital database is a JSON object at the top of the script. It uses vanilla JS, the Web Speech API, the Web Audio API for chimes, and inline SVG.
+About 1,500 lines of hand-written HTML, CSS and JavaScript in one `index.html`, built during the hackathon from scratch with no template or framework. There's no build step, no backend and no API keys. It runs on GitHub Pages or with Docker on port 3000. The mock hospital database is a JSON object at the top of the script. It uses vanilla JS, the Web Speech API, the Web Audio API for chimes, and inline SVG.
 
 > Prototype with mock data. It is not a medical device and does not give medical advice.
