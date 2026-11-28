@@ -3,7 +3,7 @@
 **Voice-first OPD companion for Indian government and multi-specialty hospitals.**
 A patient scans the QR code on their paper OPD slip, picks a language by voice, and talks. There's no app download, no signup and no typing.
 
-🔗 **Live demo:** https://aarushi-malani.github.io/setucare/)(best in **Chrome** on desktop or Android; allow the microphone)
+🔗 **Live demo:** https://aarushi-malani.github.io/setucare/  (best in **Chrome** on desktop or Android; allow the microphone)
 
 ---
 
