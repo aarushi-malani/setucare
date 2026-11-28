@@ -1,0 +1,1486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#E8710A">
+<title>SetuCare — Voice-first hospital companion</title>
+<meta name="description" content="SetuCare turns a paper OPD slip into a talking, voice-first hospital companion for Indian patients. Hindi, Marathi, English.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Mukta:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#FFF7EC; --card:#FFFFFF; --ink:#1B2529; --ink2:#4A585E; --mute:#8A969B;
+  --line:#EEDFC8; --saffron:#E8710A; --saffron-d:#B85500; --saffron-l:#FFE6CC;
+  --teal:#0D6E66; --teal-l:#D7F0EC; --green:#1F8A47; --green-l:#DDF3E4;
+  --red:#C62828; --amber:#F2B705; --blue:#1E5FD1;
+  --r:22px; --shadow:0 2px 0 rgba(120,80,20,.06),0 8px 24px rgba(120,80,20,.08);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{font-family:'Mukta',system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--ink);
+  background:radial-gradient(1200px 600px at 20% 0%,#FFE9CF 0%,transparent 60%),radial-gradient(900px 600px at 100% 100%,#D9EFEA 0%,transparent 55%),#F6EEE2;
+  display:flex;align-items:center;justify-content:center;gap:40px;padding:24px;min-height:100vh}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+.side{max-width:300px;color:var(--ink2);font-size:15px;line-height:1.45}
+.side h1{font-size:34px;line-height:1;margin:0 0 6px;color:var(--ink);font-weight:800;letter-spacing:-.5px}
+.side h1 span{color:var(--saffron)}
+.side .tag{font-size:17px;color:var(--ink);font-weight:600;margin-bottom:16px}
+.side ol{padding-left:18px;margin:8px 0 14px}
+.side li{margin:4px 0}
+.side .note{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:13.5px}
+.side kbd{font-family:'JetBrains Mono',monospace;background:var(--saffron-l);padding:1px 6px;border-radius:6px;font-size:12px}
+@media (max-width:900px){.side{display:none}}
+
+.frame{width:390px;height:844px;border-radius:46px;overflow:hidden;position:relative;background:var(--bg);
+  box-shadow:0 0 0 10px #1d1d1f,0 0 0 11px #3a3a3c,0 40px 80px rgba(60,30,0,.35);flex-shrink:0}
+@media (max-width:500px){body{padding:0;display:block}.frame{width:100vw;height:100dvh;border-radius:0;box-shadow:none}}
+.screen{position:absolute;inset:0;display:none;flex-direction:column}
+.screen.active{display:flex;animation:fade .3s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* top bars */
+.topbar{display:flex;align-items:center;gap:8px;padding:16px 14px 10px;padding-top:max(16px,env(safe-area-inset-top))}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:20px;letter-spacing:-.3px}
+.logo{width:34px;height:34px;border-radius:11px;background:var(--saffron);display:grid;place-items:center;color:#fff;box-shadow:0 3px 0 var(--saffron-d)}
+.brand small{font-weight:600;color:var(--ink2);font-size:15px}
+.tokpill{background:var(--ink);color:#fff;border-radius:999px;padding:2px 10px;font-size:15px;font-weight:700}
+.sp{flex:1}
+.iconbtn{height:40px;min-width:40px;border-radius:12px;background:#fff;border:1.5px solid var(--line);display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:0 9px;font-weight:600;font-size:14px}
+.iconbtn:active{transform:scale(.96)}
+.gear{opacity:.55}
+.gear:hover{opacity:1}
+
+/* ===== Screen 1: slip ===== */
+#s-scan .body{flex:1;overflow:auto;padding:0 18px 18px}
+.h2{font-size:24px;font-weight:800;margin:4px 0 2px;letter-spacing:-.3px}
+.sub{color:var(--ink2);font-size:15px;margin:0 0 12px}
+.ptabs{display:flex;gap:6px;margin-bottom:12px}
+.ptab{flex:1;background:#fff;border:2px solid var(--line);border-radius:14px;padding:7px 4px;font-weight:700;font-size:14px;line-height:1.1}
+.ptab small{display:block;font-weight:500;color:var(--ink2);font-size:12px}
+.ptab.on{border-color:var(--saffron);background:var(--saffron-l)}
+.slip{background:#FDFCF8;border-radius:6px;padding:16px 16px 12px;font-family:'JetBrains Mono',monospace;font-size:12px;color:#2b2b2b;position:relative;
+  box-shadow:0 1px 2px rgba(0,0,0,.08),0 10px 25px rgba(70,40,0,.12);transform:rotate(-.6deg);
+  background-image:repeating-linear-gradient(0deg,rgba(0,0,0,.012) 0 2px,transparent 2px 4px)}
+.slip:before,.slip:after{content:"";position:absolute;left:0;right:0;height:8px;background:radial-gradient(circle at 5px -1px,transparent 5px,#FDFCF8 5.5px) repeat-x;background-size:10px 8px}
+.slip:before{top:-7px;transform:rotate(180deg)}
+.slip:after{bottom:-7px}
+.slip .hn{text-align:center;font-weight:700;font-size:13px;line-height:1.25}
+.slip .hs{text-align:center;font-size:10.5px;color:#555}
+.slip hr{border:none;border-top:1.5px dashed #999;margin:8px 0}
+.slip .row{display:flex;justify-content:space-between;gap:8px;margin:2px 0}
+.slip .row b{font-weight:700;text-align:right}
+.slip .tokrow{display:flex;align-items:center;gap:12px}
+.slip .tok{font-size:40px;font-weight:700;line-height:1;letter-spacing:-1px}
+.slip .qr{width:92px;height:92px;flex-shrink:0;position:relative}
+.slip .scanline{position:absolute;left:-4px;right:-4px;height:3px;background:#E8710A;box-shadow:0 0 12px 3px rgba(232,113,10,.6);top:0;display:none}
+.scanning .slip .scanline{display:block;animation:scan 1.1s ease-in-out infinite alternate}
+@keyframes scan{from{top:0}to{top:89px}}
+.slip .foot{text-align:center;font-size:10.5px;margin-top:6px}
+.cta{width:100%;min-height:64px;border-radius:20px;background:var(--saffron);color:#fff;font-weight:800;font-size:20px;display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 5px 0 var(--saffron-d);margin-top:18px}
+.cta:active{transform:translateY(3px);box-shadow:0 2px 0 var(--saffron-d)}
+.cta.teal{background:var(--teal);box-shadow:0 5px 0 #06463F}
+.ghost{width:100%;min-height:50px;border-radius:16px;border:2px solid var(--line);background:#fff;font-weight:700;font-size:16px;margin-top:10px;display:flex;align-items:center;justify-content:center;gap:8px}
+.demo-cta{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+/* ===== Screen 2: language ===== */
+#s-lang .body{flex:1;overflow:auto;padding:0 16px 18px}
+.bigmic-wrap{display:flex;flex-direction:column;align-items:center;margin:6px 0 10px}
+.bigmic{width:124px;height:124px;border-radius:50%;background:var(--saffron);color:#fff;display:grid;place-items:center;position:relative;box-shadow:0 6px 0 var(--saffron-d)}
+.bigmic:before,.bigmic:after{content:"";position:absolute;inset:0;border-radius:50%;border:3px solid var(--saffron);animation:ring 2s infinite}
+.bigmic:after{animation-delay:1s}
+@keyframes ring{from{transform:scale(1);opacity:.7}to{transform:scale(1.6);opacity:0}}
+.bigmic.live{background:var(--red);box-shadow:0 6px 0 #8a1a1a}
+.bigmic.live:before,.bigmic.live:after{border-color:var(--red)}
+.bigmic-wrap .l1{font-size:22px;font-weight:800;margin-top:14px}
+.bigmic-wrap .l2{font-size:15px;color:var(--ink2);text-align:center}
+.lgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ltile{background:#fff;border:2px solid var(--line);border-radius:16px;min-height:68px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.ltile b{font-size:19px;font-weight:700}
+.ltile small{font-size:12px;color:var(--ink2);margin-top:2px}
+.ltile.full{border-color:var(--teal);background:var(--teal-l)}
+.ltile.full small:after{content:" ● voice";color:var(--teal);font-weight:700}
+.ltile:active{transform:scale(.96)}
+.lsec{font-weight:700;font-size:14px;color:var(--ink2);margin:14px 2px 6px;text-transform:uppercase;letter-spacing:.6px}
+
+/* ===== Screen 3: companion ===== */
+.scroll{flex:1;overflow:auto;padding:4px 14px 200px;scroll-behavior:smooth}
+.card{background:var(--card);border-radius:var(--r);padding:14px;margin-bottom:12px;box-shadow:var(--shadow);border:1px solid var(--line)}
+.chead{display:flex;align-items:center;gap:8px;font-weight:800;font-size:17px;margin-bottom:8px}
+.chead .num{width:26px;height:26px;border-radius:8px;background:var(--saffron-l);color:var(--saffron-d);display:grid;place-items:center;font-size:14px}
+.chead .sp{flex:1}
+.tier{font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 8px;background:#F1ECE4;color:var(--ink2)}
+.tier.t2{background:var(--teal-l);color:var(--teal)}
+/* directions */
+.dir{display:flex;gap:12px;align-items:center}
+.arrow{width:96px;height:96px;border-radius:24px;background:var(--saffron);display:grid;place-items:center;flex-shrink:0;box-shadow:0 4px 0 var(--saffron-d)}
+.arrow svg{transition:transform .5s cubic-bezier(.3,1.4,.5,1)}
+.arrow.done{background:var(--green);box-shadow:0 4px 0 #136032}
+.dir .txt{font-size:19px;font-weight:600;line-height:1.3}
+.lm{display:inline-flex;align-items:center;gap:6px;background:#FFF1DE;border-radius:10px;padding:3px 9px;font-size:13.5px;font-weight:700;color:var(--saffron-d);margin-bottom:5px}
+.dots{display:flex;gap:6px;align-items:center;margin-top:12px}
+.dot{height:8px;flex:1;border-radius:9px;background:#EEE4D6}
+.dot.on{background:var(--saffron)}
+.dot.done{background:var(--green)}
+.nextrow{display:flex;align-items:center;gap:10px;margin-top:10px}
+.nextprev{flex:1;font-size:14px;color:var(--ink2);line-height:1.25}
+.nextprev b{color:var(--ink)}
+.pillbtn{min-height:48px;border-radius:14px;background:var(--ink);color:#fff;font-weight:700;font-size:16px;padding:0 16px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.pillbtn.light{background:#fff;color:var(--ink);border:2px solid var(--line)}
+.pillbtn:active{transform:scale(.97)}
+/* queue */
+.queue{display:flex;gap:14px;align-items:center}
+.ring{width:112px;height:112px;position:relative;flex-shrink:0}
+.ring svg{transform:rotate(-90deg)}
+.ring .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.ring .c b{font-size:40px;font-weight:800}
+.ring .c small{font-size:12.5px;color:var(--ink2);font-weight:600;margin-top:2px;text-align:center}
+.qinfo .doc{font-weight:800;font-size:17px;line-height:1.2}
+.qinfo .dept{font-size:14px;color:var(--ink2)}
+.qinfo .wait{font-size:24px;font-weight:800;margin-top:6px;color:var(--teal)}
+.qinfo .calm{font-size:14px;color:var(--ink2);display:flex;gap:5px;align-items:center}
+.queue.turn .qinfo .wait{color:var(--green)}
+/* meds */
+.locked{display:flex;flex-direction:column;align-items:center;text-align:center;padding:14px 6px;color:var(--mute);filter:grayscale(1)}
+.locked .lk{width:64px;height:64px;border-radius:20px;background:#EFEAE2;display:grid;place-items:center;margin-bottom:8px}
+.locked p{margin:0;font-size:16.5px;font-weight:600;color:var(--ink2)}
+.ghostmeds{display:flex;gap:8px;margin-top:12px;opacity:.35}
+.ghostmeds div{width:70px;height:36px;border-radius:9px;background:#DDD}
+.verified{display:inline-flex;gap:6px;align-items:center;background:var(--green-l);color:var(--green);font-weight:700;border-radius:10px;padding:4px 10px;font-size:14px}
+.otpbox{margin-top:10px}
+.otpbox p{margin:6px 0 10px;font-size:16.5px;font-weight:600;line-height:1.3}
+.otpin{display:flex;gap:8px}
+.otpin input{flex:1;min-width:0;height:60px;border-radius:16px;border:2.5px solid var(--line);font-size:30px;letter-spacing:14px;text-align:center;font-family:'JetBrains Mono',monospace;font-weight:700;background:#FFFCF6}
+.otpin input:focus{outline:none;border-color:var(--teal)}
+.otpin button{height:60px;border-radius:16px;background:var(--teal);color:#fff;font-weight:800;font-size:17px;padding:0 16px}
+.otpin.shake{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.med{display:flex;gap:12px;align-items:center;padding:10px;border-radius:16px;background:#FFFBF4;border:1.5px solid var(--line);margin-bottom:8px}
+.med .strip{flex-shrink:0}
+.med .mt{flex:1;min-width:0}
+.med .mt .plain{font-size:16.5px;font-weight:700;line-height:1.25}
+.med .mt .nm{font-size:12.5px;color:var(--mute);font-weight:600}
+.times{display:flex;gap:5px;margin-top:4px;flex-wrap:wrap}
+.tchip{display:inline-flex;align-items:center;gap:4px;border-radius:9px;padding:2px 8px 2px 5px;font-size:13px;font-weight:700}
+.tchip.morning{background:#FFF0C2;color:#8A5A00}
+.tchip.afternoon{background:#FFE1C7;color:#9A4300}
+.tchip.night{background:#E1E5FA;color:#2B3A8C}
+.spk{width:44px;height:44px;border-radius:14px;background:#fff;border:2px solid var(--line);display:grid;place-items:center;flex-shrink:0}
+.advice{display:flex;gap:10px;background:var(--teal-l);border-radius:16px;padding:10px 12px;margin:4px 0 8px;font-size:16px;font-weight:600;line-height:1.3;color:#0B4F49}
+.trend{display:flex;gap:10px;align-items:center;border-radius:16px;padding:10px 12px;background:var(--green-l);color:#125E31;font-weight:700;font-size:15px;line-height:1.25;margin-bottom:10px}
+.trend.neutral{background:#F1ECE4;color:var(--ink2)}
+.trend .badge{background:var(--green);color:#fff;border-radius:9px;padding:2px 8px;font-size:12.5px;white-space:nowrap}
+.trend.neutral .badge{background:var(--mute)}
+.famBtn{width:100%;min-height:56px;border-radius:16px;background:#1FA855;color:#fff;font-weight:800;font-size:17px;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 4px 0 #13763a}
+.famBtn:active{transform:translateY(2px);box-shadow:0 2px 0 #13763a}
+
+/* dock */
+.dock{position:absolute;left:0;right:0;bottom:0;padding:8px 12px 14px;padding-bottom:max(14px,env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 78%,rgba(255,247,236,0));z-index:20;display:none}
+.dock.on{display:block}
+.caption{background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:8px 12px;margin-bottom:8px;min-height:52px;box-shadow:var(--shadow);font-size:15px;line-height:1.3;max-height:92px;overflow:auto}
+.caption .you{color:var(--ink2);font-size:13.5px}
+.caption .you b{color:var(--saffron-d)}
+.caption .bot{font-weight:600;display:flex;gap:6px}
+.caption .bot .ic{flex-shrink:0;color:var(--teal);margin-top:1px}
+.caption .bot.speaking .ic{animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.3}}
+.dockrow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.dside{width:92px;min-height:60px;border-radius:18px;background:#fff;border:2px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;font-size:13px;gap:2px;line-height:1.1;text-align:center}
+.dside.on{border-color:var(--teal);background:var(--teal-l);color:var(--teal)}
+.micwrap{display:flex;flex-direction:column;align-items:center}
+.mic{width:80px;height:80px;border-radius:50%;background:var(--saffron);color:#fff;display:grid;place-items:center;position:relative;box-shadow:0 5px 0 var(--saffron-d)}
+.mic:before{content:"";position:absolute;inset:-6px;border-radius:50%;border:3px solid var(--saffron);animation:ring 2.2s infinite;pointer-events:none}
+.mic.live{background:var(--red);box-shadow:0 5px 0 #8a1a1a}
+.mic.live:before{border-color:var(--red);animation-duration:1s}
+.mic.wait{background:#B9A58A;box-shadow:0 5px 0 #8b7a62}
+.mic.wait:before{display:none}
+.miclbl{font-size:13px;font-weight:800;margin-top:7px;text-align:center;line-height:1.05}
+.miclbl small{display:block;font-weight:600;color:var(--ink2);font-size:11.5px}
+
+/* sheets & overlays */
+.overlay{position:absolute;inset:0;background:rgba(20,15,5,.45);z-index:40;display:none;align-items:flex-end}
+.overlay.on{display:flex;animation:fade .2s}
+.sheet{background:var(--bg);width:100%;border-radius:28px 28px 0 0;padding:10px 16px 22px;max-height:88%;overflow:auto;animation:up .28s cubic-bezier(.2,.9,.3,1)}
+@keyframes up{from{transform:translateY(100%)}to{transform:none}}
+.grab{width:44px;height:5px;border-radius:9px;background:#D8C9B2;margin:0 auto 10px}
+.sheet h3{margin:0 0 4px;font-size:21px;font-weight:800}
+.sheet .sub{margin-bottom:10px}
+.chips{display:flex;flex-direction:column;gap:10px}
+.chip{min-height:66px;border-radius:18px;background:#fff;border:2.5px solid var(--line);display:flex;align-items:center;gap:12px;padding:0 16px;font-size:20px;font-weight:800;text-align:left}
+.chip .ci{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--saffron-l);color:var(--saffron-d)}
+.chip.help{background:var(--red);border-color:var(--red);color:#fff}
+.chip.help .ci{background:rgba(255,255,255,.2);color:#fff}
+.chip:active{transform:scale(.98)}
+/* drawer */
+.drawer{position:absolute;top:0;right:0;bottom:0;width:86%;background:#fff;z-index:50;box-shadow:-10px 0 30px rgba(0,0,0,.2);transform:translateX(105%);transition:transform .28s cubic-bezier(.2,.9,.3,1);display:flex;flex-direction:column}
+.drawer.on{transform:none}
+.drawer .dh{display:flex;align-items:center;padding:16px 14px 8px;font-weight:800;font-size:19px;gap:8px}
+.drawer .db{flex:1;overflow:auto;padding:0 14px 20px}
+.dgroup{border:1.5px solid var(--line);border-radius:16px;padding:10px 12px;margin-bottom:10px}
+.dgroup h4{margin:0 0 6px;font-size:12.5px;text-transform:uppercase;letter-spacing:.6px;color:var(--mute)}
+.seg{display:flex;flex-direction:column;gap:6px}
+.seg button{border:2px solid var(--line);border-radius:12px;padding:7px 10px;text-align:left;font-weight:700;font-size:14.5px}
+.seg button small{font-weight:500;color:var(--ink2)}
+.seg button.on{border-color:var(--saffron);background:var(--saffron-l)}
+.tog{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;font-weight:700;font-size:15px}
+.switch{width:50px;height:30px;border-radius:99px;background:#DDD3C4;position:relative;flex-shrink:0;transition:.2s}
+.switch:after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.switch.on{background:var(--teal)}
+.switch.on:after{left:23px}
+.dbtn{width:100%;min-height:44px;border-radius:12px;background:var(--ink);color:#fff;font-weight:700;font-size:15px;margin:4px 0}
+.dbtn.alt{background:#fff;color:var(--ink);border:2px solid var(--line)}
+.dbtn.sa{background:var(--saffron)}
+.otpshow{font-family:'JetBrains Mono',monospace;font-size:28px;font-weight:700;letter-spacing:6px;color:var(--teal)}
+.txtin{display:flex;gap:6px}
+.txtin input{flex:1;min-width:0;height:46px;border-radius:12px;border:2px solid var(--line);padding:0 10px;font-family:inherit;font-size:15px}
+.txtin button{height:46px;border-radius:12px;background:var(--saffron);color:#fff;font-weight:700;padding:0 12px}
+.samples{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.samples button{font-size:12.5px;border:1.5px solid var(--line);border-radius:9px;padding:3px 7px;font-weight:600;background:#FFFBF4}
+.hint{font-size:12.5px;color:var(--mute);margin-top:4px;line-height:1.3}
+
+/* family modal */
+.wa{background:#E7DDD3;width:100%;height:100%;display:flex;flex-direction:column;animation:up .3s}
+.wa .wh{background:#075E54;color:#fff;display:flex;align-items:center;gap:10px;padding:16px 12px 12px;padding-top:max(16px,env(safe-area-inset-top))}
+.wa .av{width:40px;height:40px;border-radius:50%;background:#25D366;display:grid;place-items:center;font-weight:800}
+.wa .wb{flex:1;padding:16px 12px;overflow:auto;background-image:radial-gradient(rgba(0,0,0,.04) 1px,transparent 1px);background-size:14px 14px}
+.bubble{background:#DCF8C6;border-radius:12px 0 12px 12px;padding:8px 10px;margin-left:auto;max-width:88%;box-shadow:0 1px 1px rgba(0,0,0,.12);margin-bottom:10px}
+.bubble.in{background:#fff;border-radius:0 12px 12px 12px;margin-left:0}
+.vn{display:flex;align-items:center;gap:10px;min-width:250px}
+.vn .pb{width:44px;height:44px;border-radius:50%;background:#075E54;color:#fff;display:grid;place-items:center;flex-shrink:0}
+.wave{flex:1;display:flex;align-items:center;gap:2px;height:34px}
+.wave i{flex:1;background:#9DB8A2;border-radius:2px;transition:background .2s}
+.wave i.p{background:#075E54}
+.vn .dur{font-size:12px;color:#555;font-weight:600}
+.bubble .tx{font-size:13.5px;color:#333;margin-top:6px;line-height:1.35}
+.bubble .meta{text-align:right;font-size:11px;color:#667}
+.wa .wf{padding:12px;display:flex;gap:8px;background:#F0F0F0;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+.wa .wf button{flex:1;min-height:52px;border-radius:26px;font-weight:800;font-size:16px}
+.wa .share{background:#25D366;color:#fff}
+.wa .close{background:#fff;border:2px solid #ccc}
+
+/* home screen */
+.hero{background:linear-gradient(135deg,var(--teal),#0A4F49);color:#fff;border-radius:var(--r);padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+.hero .hn{font-size:22px;font-weight:800;line-height:1.1}
+.hero .hs{font-size:14px;opacity:.85}
+.prog{height:12px;border-radius:99px;background:rgba(255,255,255,.2);margin-top:10px;overflow:hidden}
+.prog i{display:block;height:100%;background:#FFD27A;border-radius:99px;transition:width .6s}
+.hero .pl{display:flex;justify-content:space-between;font-size:13.5px;margin-top:4px;font-weight:600}
+.alist .ai{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1.5px dashed var(--line)}
+.alist .ai:last-child{border:none}
+.alist .ai .pb{width:46px;height:46px;border-radius:50%;background:var(--teal);color:#fff;display:grid;place-items:center;flex-shrink:0}
+.alist .ai .at{flex:1;font-weight:700;font-size:15.5px;line-height:1.2}
+.alist .ai .at small{display:block;font-weight:500;color:var(--ink2);font-size:13px}
+.notif{display:flex;gap:10px;align-items:center;background:#FFFBF4;border:1.5px solid var(--line);border-radius:16px;padding:10px;margin-bottom:8px}
+.notif .nt{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:15px;width:76px;flex-shrink:0;line-height:1.1}
+.notif .nt small{display:block;font-family:'Mukta';font-weight:600;color:var(--ink2);font-size:12.5px}
+.notif .nx{flex:1;font-weight:700;font-size:15px;line-height:1.2}
+.day14{border:2.5px solid var(--saffron);background:#FFF4E6}
+.day14 .q{font-size:19px;font-weight:800;line-height:1.25;margin:4px 0 10px}
+.day14 .btns{display:flex;gap:8px}
+.day14 .btns button{flex:1}
+.booked{background:var(--green-l);border:2.5px solid var(--green);border-radius:18px;padding:12px;text-align:center}
+.booked .bd{font-size:21px;font-weight:800;color:#125E31;line-height:1.15}
+.booked .bt{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:15px;margin-top:4px}
+.gate{text-align:center;padding:10px 4px}
+.gate .lk{width:74px;height:74px;border-radius:24px;background:var(--teal-l);color:var(--teal);display:grid;place-items:center;margin:4px auto 10px}
+.expired{display:flex;gap:8px;align-items:center;background:#F1ECE4;border-radius:12px;padding:8px 10px;font-size:13.5px;font-weight:600;color:var(--ink2);margin-bottom:12px}
+
+/* notification banner */
+.push{position:absolute;top:10px;left:10px;right:10px;z-index:60;background:rgba(255,255,255,.97);border-radius:20px;padding:10px 12px;display:flex;gap:10px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.25);transform:translateY(-130%);transition:transform .4s cubic-bezier(.2,1.3,.4,1)}
+.push.on{transform:none}
+.push .pi{width:38px;height:38px;border-radius:10px;background:var(--saffron);color:#fff;display:grid;place-items:center;flex-shrink:0}
+.push .ptx{font-size:14px;line-height:1.25}
+.push .ptx b{display:block;font-size:13px;color:var(--ink2)}
+/* toast */
+.toast{position:absolute;left:50%;bottom:210px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:14px;font-weight:600;font-size:14.5px;z-index:70;opacity:0;pointer-events:none;transition:.25s;max-width:88%;text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%)}
+/* guided demo bar */
+.gbar{position:absolute;top:0;left:0;right:0;z-index:55;background:var(--ink);color:#fff;font-size:13px;font-weight:700;padding:6px 12px;display:none;align-items:center;gap:8px;padding-top:max(6px,env(safe-area-inset-top))}
+.gbar.on{display:flex}
+.gbar .gs{flex:1;line-height:1.2}
+.gbar button{background:var(--saffron);border-radius:9px;padding:3px 10px;font-weight:800;font-size:12.5px;color:#fff}
+.has-gbar .topbar{padding-top:40px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* ===== polish layer ===== */
+.h2,.brand,.chead,.bigmic-wrap .l1,.sheet h3,.hero .hn,.booked .bd,.cta,.bt1,.hl1,.day14 .q{font-family:'Baloo 2','Mukta',sans-serif}
+.frame{background:linear-gradient(180deg,#FFF3E2 0%,#FFF8EF 35%,#FBF4EA 100%)}
+.banner{background:linear-gradient(135deg,#E8710A 0%,#F39A2B 55%,#F7B852 100%);color:#fff;border-radius:24px;padding:16px 16px 14px;position:relative;overflow:hidden;box-shadow:0 10px 24px rgba(232,113,10,.28)}
+.banner:after{content:"";position:absolute;right:-40px;top:-40px;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.14)}
+.banner:before{content:"";position:absolute;right:30px;bottom:-60px;width:110px;height:110px;border-radius:50%;background:rgba(255,255,255,.1)}
+.bt1{font-size:23px;font-weight:800;line-height:1.08;letter-spacing:-.2px}
+.bt2{font-size:14.5px;opacity:.95;margin-top:4px;font-weight:600}
+.trust{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;position:relative;z-index:1}
+.trust span{background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:2px 9px;font-size:12.5px;font-weight:700}
+.ptab{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;transition:.15s}
+.pav{width:30px;height:30px;border-radius:50%;background:#F1E6D6;color:var(--saffron-d);display:grid;place-items:center;font-size:12px;font-weight:800;margin-bottom:2px}
+.ptab.on .pav{background:var(--saffron);color:#fff}
+.ptab.on{box-shadow:0 4px 12px rgba(232,113,10,.2)}
+.hello{display:flex;align-items:center;gap:10px;padding:4px 2px 12px}
+.hello .av{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--teal),#14A090);color:#fff;display:grid;place-items:center;font-weight:800;font-size:16px;box-shadow:0 3px 10px rgba(13,110,102,.3);flex-shrink:0}
+.hl1{font-size:21px;font-weight:800;line-height:1.05}
+.hl2{font-size:13px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card{border:none;box-shadow:0 1px 0 rgba(120,80,20,.05),0 10px 28px rgba(120,80,20,.09);position:relative;overflow:hidden}
+.card.c-dir,.card.c-q,.card.c-m{border-top:5px solid var(--saffron)}
+.card.c-q{border-top-color:var(--teal)}
+.card.c-m{border-top-color:#1FA855}
+.chead .num{width:32px;height:32px;border-radius:10px}
+.chead .num svg{width:19px;height:19px}
+.num.ic-q{background:var(--teal-l);color:var(--teal)}
+.num.ic-m{background:var(--green-l);color:var(--green)}
+.live{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:800;color:var(--red);background:#FDE8E8;border-radius:999px;padding:2px 9px;letter-spacing:.5px}
+.live i{width:7px;height:7px;border-radius:50%;background:var(--red);animation:pulse 1.2s infinite}
+.arrow{background:linear-gradient(145deg,#F7962E,#E06200);border-radius:26px}
+.arrow svg{animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{50%{translate:0 -4px}}
+.arrow.done{background:linear-gradient(145deg,#2FB35D,#1A7A3D)}
+.arrow.done svg{animation:none}
+.dir .txt{font-size:19.5px;font-weight:700}
+.dot{height:9px}
+.cw{display:inline-block;padding:0 8px;border-radius:8px;font-size:14px;font-weight:800;background:var(--pc);color:#fff;vertical-align:1px;text-shadow:0 1px 1px rgba(0,0,0,.25);box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.12)}
+.med{background:linear-gradient(180deg,#FFFDF9,#FFF7EB);border-color:#F1E3CC}
+.dock{background:linear-gradient(to top,rgba(255,248,239,.97) 72%,rgba(255,248,239,0));backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.caption{border:none;box-shadow:0 6px 20px rgba(120,80,20,.14);border-radius:20px;max-height:76px;font-size:14.5px;background:rgba(255,255,255,.96)}
+.caption .bot.speaking{color:var(--teal)}
+.mic{background:radial-gradient(circle at 35% 30%,#FFA24A,#E8710A 60%,#C95D00);box-shadow:0 5px 0 var(--saffron-d),0 10px 26px rgba(232,113,10,.45)}
+.mic.live{background:radial-gradient(circle at 35% 30%,#FF6B6B,#C62828 70%)}
+.dside{border:none;box-shadow:0 4px 14px rgba(120,80,20,.12)}
+.cta{background:linear-gradient(180deg,#F38A26,#E8710A)}
+.ltile{border-width:1.5px;box-shadow:0 2px 6px rgba(120,80,20,.06)}
+.ltile.full{background:linear-gradient(180deg,#E3F6F2,#CFEDE7)}
+.bigmic{background:radial-gradient(circle at 35% 30%,#FFA24A,#E8710A 60%,#C95D00)}
+.topbar{backdrop-filter:blur(4px)}
+.verified{box-shadow:inset 0 0 0 1.5px rgba(31,138,71,.25)}
+.famBtn{background:linear-gradient(180deg,#2BC066,#1FA855)}
+.hero{background:linear-gradient(135deg,#0D6E66,#0A4F49 60%,#083F3A);position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;right:-30px;top:-30px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.08)}
+</style>
+</head>
+<body>
+
+<aside class="side" aria-hidden="true">
+  <h1>Setu<span>Care</span></h1>
+  <div class="tag">A hospital where no patient ever has to read a sign.</div>
+  <div>Scan the paper OPD slip → pick a language by voice → just talk.</div>
+  <ol>
+    <li><b>Where do I go?</b> Landmark directions, no maps</li>
+    <li><b>When will I be seen?</b> Live queue, calmly spoken</li>
+    <li><b>What did the doctor say?</b> Pharmacist-verified medicine guide behind a 4-digit OTP</li>
+  </ol>
+  <div class="note">🎙️ Best in <b>Chrome</b> (desktop or Android). Allow the microphone.<br>⚙️ The gear icon opens <b>Demo Controls</b>. For a 2-minute tour, press <b>▶ Judge Demo</b>.<br>No mic? Type in the Demo Controls text box. Try <kbd>ab kahan jaayein?</kbd></div>
+</aside>
+
+<main class="frame" id="frame">
+  <div class="gbar" id="gbar"><span>▶</span><span class="gs" id="gstep">Guided demo</span><button onclick="stopGuided()">Stop</button></div>
+
+  <!-- ============ SCREEN 1: SLIP SCANNER ============ -->
+  <section class="screen active" id="s-scan">
+    <div class="topbar">
+      <div class="brand"><div class="logo">${logo}</div>SetuCare</div>
+      <div class="sp"></div>
+      <button class="iconbtn gear" onclick="openDrawer()" aria-label="Demo controls">${gear}</button>
+    </div>
+    <div class="body">
+      <div class="banner"><div class="bt1">A hospital where no one<br>has to read a sign.</div><div class="bt2">अपनी OPD पर्ची स्कैन करें · बोलकर पूछें</div>
+        <div class="trust"><span>📵 No app</span><span>🔓 No login</span><span>🗣️ 23 languages</span></div></div>
+      <div class="lsec" style="margin-top:14px">Choose a demo OPD slip</div>
+      <div class="ptabs" id="ptabs"></div>
+      <div class="slip" id="slip"></div>
+      <button class="cta" id="scanBtn" onclick="doScan()">${qrIcon} Scan OPD QR Code</button>
+      <button class="ghost demo-cta" onclick="startGuided()">▶ Judge Demo: Incoming patient (2 min)</button>
+      <button class="ghost" onclick="openHomeDirect()">🏠 Already home? Open my medicine vault</button>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN 2: LANGUAGE ============ -->
+  <section class="screen" id="s-lang">
+    <div class="topbar">
+      <button class="iconbtn" onclick="go('scan')" aria-label="Back">${back}</button>
+      <div class="brand" style="font-size:17px">SetuCare <span class="tokpill" id="langTok">#42</span></div>
+      <div class="sp"></div>
+      <button class="iconbtn gear" onclick="openDrawer()" aria-label="Demo controls">${gear}</button>
+    </div>
+    <div class="body">
+      <div class="bigmic-wrap">
+        <button class="bigmic" id="langMic" onclick="listenLanguage()" aria-label="Speak your language">${micBig}</button>
+        <div class="l1">Speak your language</div>
+        <div class="l2" id="langHint">अपनी भाषा बोलिए · तुमची भाषा बोला<br>Say “Hindi”, “मराठी”, “English”…</div>
+      </div>
+      <div class="lsec">Suggested for this slip</div>
+      <div class="lgrid" id="lgridTop"></div>
+      <div class="lsec">All 22 scheduled languages + English</div>
+      <div class="lgrid" id="lgrid"></div>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN 3: COMPANION ============ -->
+  <section class="screen" id="s-main">
+    <div class="topbar">
+      <div class="brand" style="font-size:18px"><div class="logo" style="width:30px;height:30px">${logoSm}</div>SetuCare <span class="tokpill" id="mainTok">#42</span></div>
+      <div class="sp"></div>
+      <button class="iconbtn" onclick="S.langReturn='main';go('lang')" id="langBtn">${globe}<span id="langBtnTxt">हिं</span></button>
+      <button class="iconbtn gear" onclick="openDrawer()" aria-label="Demo controls">${gear}</button>
+    </div>
+    <div class="scroll" id="mainScroll">
+      <div class="hello" id="hello"></div>
+      <div class="card c-dir" id="cardDir"></div>
+      <div class="card c-q" id="cardQueue"></div>
+      <div class="card c-m" id="cardMed"></div>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN 4: HOME CARE ============ -->
+  <section class="screen" id="s-home">
+    <div class="topbar">
+      <button class="iconbtn" onclick="leaveHome()" aria-label="Back">${back}</button>
+      <div class="brand" style="font-size:18px">SetuCare <small id="homeTitle">Home</small></div>
+      <div class="sp"></div>
+      <button class="iconbtn" onclick="S.langReturn='home';go('lang')">${globe}<span id="langBtnTxt2">हिं</span></button>
+      <button class="iconbtn gear" onclick="openDrawer()" aria-label="Demo controls">${gear}</button>
+    </div>
+    <div class="scroll" id="homeScroll"></div>
+  </section>
+
+  <!-- ============ DOCK ============ -->
+  <div class="dock" id="dock">
+    <div class="caption" id="caption" aria-live="polite"></div>
+    <div class="dockrow">
+      <button class="dside" onclick="replay()" id="replayBtn">${replayIc}<span id="replayLbl">Replay</span></button>
+      <div class="micwrap">
+        <button class="mic" id="mic" onclick="tapMic()" aria-label="Tap to talk">${micIc}</button>
+        <div class="miclbl" id="micLbl">Speak<small>Bolkar Puchhein</small></div>
+      </div>
+      <button class="dside" onclick="openHomeTab()" id="homeBtn">${homeIc}<span id="homeLbl">Home Care</span></button>
+    </div>
+  </div>
+
+  <!-- recovery chips -->
+  <div class="overlay" id="chipsOv" onclick="if(event.target===this)closeChips()">
+    <div class="sheet">
+      <div class="grab"></div>
+      <h3 id="chipsTitle">Tap what you need</h3>
+      <p class="sub" id="chipsSub">Tap a button and I will read it out loud.</p>
+      <div class="chips" id="chips"></div>
+    </div>
+  </div>
+
+  <!-- text fallback sheet (no SpeechRecognition) -->
+  <div class="overlay" id="typeOv" onclick="if(event.target===this)closeType()">
+    <div class="sheet">
+      <div class="grab"></div>
+      <h3>Microphone not available</h3>
+      <p class="sub">This browser can't listen. Type your question instead (Hindi, Marathi or English).</p>
+      <div class="txtin"><input id="typeIn" placeholder="e.g. ab kahan jaayein?" onkeydown="if(event.key==='Enter')submitType()"><button onclick="submitType()">Ask</button></div>
+      <div class="samples" id="typeSamples"></div>
+    </div>
+  </div>
+
+  <!-- family modal -->
+  <div class="overlay" id="famOv" style="align-items:stretch"></div>
+
+  <!-- demo drawer -->
+  <div class="overlay" id="drawerOv" onclick="closeDrawer()" style="background:rgba(0,0,0,.3)"></div>
+  <aside class="drawer" id="drawer" aria-label="Demo controls">
+    <div class="dh">${gear} Demo Controls<div class="sp" style="flex:1"></div><button class="iconbtn" onclick="closeDrawer()">✕</button></div>
+    <div class="db" id="drawerBody"></div>
+  </aside>
+
+  <div class="push" id="push" onclick="pushTap()"><div class="pi">${bellIc}</div><div class="ptx"><b>SetuCare · now</b><span id="pushTx"></span></div></div>
+  <div class="toast" id="toast"></div>
+</main>
+
+<script>
+/* ================================================================
+   ICONS (inline SVG)
+================================================================ */
+const I = {
+  logo:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M3 16c3-6 15-6 18 0"/><path d="M7 16v4M17 16v4M12 13v7"/><path d="M12 3v5M9.5 5.5h5"/></svg>',
+  gear:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+  qr:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 7V4a1 1 0 0 1 1-1h3M17 3h3a1 1 0 0 1 1 1v3M21 17v3a1 1 0 0 1-1 1h-3M7 21H4a1 1 0 0 1-1-1v-3"/><path d="M7 12h10"/></svg>',
+  back:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg>',
+  mic:'<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round"><rect x="9" y="2.5" width="6" height="12" rx="3" fill="#fff"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/></svg>',
+  micBig:'<svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="2.5" width="6" height="12" rx="3" fill="#fff"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/></svg>',
+  globe:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
+  replay:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M10.5 9.5v5l4-2.5z" fill="currentColor"/></svg>',
+  home:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>',
+  lock:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg>',
+  check:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12l5 5 9-10"/></svg>',
+  spk:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>',
+  play:'<svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M7 4.5v15l13-7.5z"/></svg>',
+  pause:'<svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><rect x="6" y="4.5" width="4" height="15" rx="1"/><rect x="14" y="4.5" width="4" height="15" rx="1"/></svg>',
+  wa:'<svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.1c-.2.6-1.3 1.2-1.8 1.2s-1 .2-3.4-.7a11.7 11.7 0 0 1-4.6-4.1 5.2 5.2 0 0 1-1.1-2.8 3 3 0 0 1 1-2.2 1 1 0 0 1 .7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.3 0 .5l-.4.6-.4.4c-.1.1-.3.3-.1.6a8 8 0 0 0 1.5 1.8 7.3 7.3 0 0 0 2.1 1.3c.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3a2.3 2.3 0 0 1-.1 1.2z"/></svg>',
+  bell:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/></svg>',
+  pin:'<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>',
+  chair:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M7 3v9h10V3M5 12h14M7 12v9M17 12v9"/></svg>',
+  leaf:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 19c0-9 6-14 15-14 0 9-5 15-14 15"/><path d="M5 19c3-4 6-6 9-7"/></svg>',
+  trendUp:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>',
+  phone:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2z"/></svg>',
+  route:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 21V8M7 12l5-5 5 5"/><circle cx="12" cy="4" r="1.5" fill="currentColor"/></svg>',
+  clock:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  pill:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="2.5" y="8" width="19" height="8" rx="4" transform="rotate(-35 12 12)"/><path d="M9 8.5l6 7" transform="rotate(0)"/></svg>',
+};
+const SUN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>';
+const NOON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 18h18"/><path d="M6.5 18a5.5 5.5 0 0 1 11 0" fill="currentColor"/><path d="M12 5v3M4.5 9.5l2 2M19.5 9.5l-2 2"/></svg>';
+const MOON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>';
+
+// Fill ${placeholders} in static markup
+(function(){
+  const map = {logo:I.logo,logoSm:I.logo,gear:I.gear,qrIcon:I.qr,back:I.back,micBig:I.micBig,globe:I.globe,replayIc:I.replay,micIc:I.mic,homeIc:I.home,bellIc:I.bell};
+  const f = document.getElementById('frame');
+  f.innerHTML = f.innerHTML.replace(/\$\{(\w+)\}/g,(m,k)=>map[k]??m);
+})();
+
+/* ================================================================
+   DEMO DATABASE (preloaded mock hospital)
+================================================================ */
+const DB = {
+  hospital:{
+    name:{en:"Navjeevan Civic Multi-Specialty Hospital",hi:"नवजीवन सिविक मल्टी-स्पेशलिटी अस्पताल",mr:"नवजीवन सिविक मल्टी-स्पेशालिटी रुग्णालय"},
+    landmarks:["Main Gate","Green Inquiry Desk","Hospital Canteen","Blue Billing Counter","Central Glass Lift","Ground Floor Pharmacy","Courtyard Garden","ECG Room"],
+    helpdesk:"Green Inquiry Desk · Ext. 100"
+  },
+  doctors:{
+    joshi:{
+      name:{en:"Dr. Rajesh Joshi",hi:"डॉ. राजेश जोशी",mr:"डॉ. राजेश जोशी"},
+      dept:{en:"Nephrology (Kidney)",hi:"किडनी विभाग (नेफ्रोलॉजी)",mr:"मूत्रपिंड विभाग (नेफ्रोलॉजी)"},
+      loc:{en:"Building B, Floor 2, Room 204",hi:"बिल्डिंग B, दूसरी मंज़िल, कमरा 204",mr:"इमारत B, दुसरा मजला, खोली 204"},
+      room:{en:"Room 204",hi:"कमरा 204",mr:"खोली 204"},
+      slip:{bldg:"Bldg B · Floor 2",room:"204",dept:"NEPHROLOGY"},
+      steps:[
+        {dir:"straight",lm:{en:"Canteen → Blue billing desk",hi:"कैंटीन → नीला बिलिंग काउंटर",mr:"कँटीन → निळा बिलिंग काउंटर"},
+         t:{en:"Walk past the hospital canteen to the blue billing desk.",hi:"अस्पताल की कैंटीन के आगे से चलते हुए नीले बिलिंग काउंटर तक जाइए।",mr:"रुग्णालयाच्या कँटीनच्या पुढे चालत निळ्या बिलिंग काउंटरपर्यंत जा."}},
+        {dir:"lift",lm:{en:"Central glass lift",hi:"बीच वाली काँच की लिफ़्ट",mr:"मधली काचेची लिफ्ट"},
+         t:{en:"Take the central glass lift to Floor 2.",hi:"बीच वाली काँच की लिफ़्ट से दूसरी मंज़िल पर जाइए।",mr:"मधल्या काचेच्या लिफ्टने दुसऱ्या मजल्यावर जा."}},
+        {dir:"right",lm:{en:"Reception desk → Room 204",hi:"रिसेप्शन डेस्क → कमरा 204",mr:"रिसेप्शन डेस्क → खोली 204"},
+         t:{en:"Exit the lift and turn right at the reception desk. Room 204 is straight ahead.",hi:"लिफ़्ट से निकलकर रिसेप्शन डेस्क पर दाएँ मुड़िए। कमरा 204 सीधे सामने है।",mr:"लिफ्टमधून बाहेर पडून रिसेप्शन डेस्कजवळ उजवीकडे वळा. खोली 204 समोरच आहे."}}
+      ]
+    },
+    deshmukh:{
+      name:{en:"Dr. Meera Deshmukh",hi:"डॉ. मीरा देशमुख",mr:"डॉ. मीरा देशमुख"},
+      dept:{en:"Cardiology (Heart)",hi:"हृदय विभाग (कार्डियोलॉजी)",mr:"हृदयरोग विभाग (कार्डिओलॉजी)"},
+      loc:{en:"Building A, Floor 1, Room 108",hi:"बिल्डिंग A, पहली मंज़िल, कमरा 108",mr:"इमारत A, पहिला मजला, खोली 108"},
+      room:{en:"Room 108",hi:"कमरा 108",mr:"खोली 108"},
+      slip:{bldg:"Bldg A · Floor 1",room:"108",dept:"CARDIOLOGY"},
+      steps:[
+        {dir:"straight",lm:{en:"Green inquiry desk → Water cooler",hi:"हरा पूछताछ काउंटर → पानी का कूलर",mr:"हिरवा चौकशी काउंटर → पाण्याचा कूलर"},
+         t:{en:"Walk straight past the green inquiry desk toward the water cooler.",hi:"हरे पूछताछ काउंटर के आगे से सीधे पानी के कूलर की तरफ़ चलिए।",mr:"हिरव्या चौकशी काउंटरच्या पुढून सरळ पाण्याच्या कूलरकडे चाला."}},
+        {dir:"lift",lm:{en:"Left lift",hi:"बाईं तरफ़ वाली लिफ़्ट",mr:"डावीकडची लिफ्ट"},
+         t:{en:"Take the left lift to Floor 1.",hi:"बाईं तरफ़ वाली लिफ़्ट से पहली मंज़िल पर जाइए।",mr:"डावीकडच्या लिफ्टने पहिल्या मजल्यावर जा."}},
+        {dir:"right",lm:{en:"ECG room → Room 108",hi:"ECG रूम → कमरा 108",mr:"ECG खोली → खोली 108"},
+         t:{en:"Walk past the ECG room. Room 108 is the third door on your right.",hi:"ECG रूम के आगे चलिए। कमरा 108 आपके दाईं ओर तीसरा दरवाज़ा है।",mr:"ECG खोलीच्या पुढे चाला. खोली 108 तुमच्या उजवीकडे तिसरे दार आहे."}}
+      ]
+    },
+    kulkarni:{
+      name:{en:"Dr. Arvind Kulkarni",hi:"डॉ. अरविंद कुलकर्णी",mr:"डॉ. अरविंद कुलकर्णी"},
+      dept:{en:"Diabetology & General Medicine",hi:"मधुमेह व जनरल मेडिसिन",mr:"मधुमेह व जनरल मेडिसिन"},
+      loc:{en:"Ground Floor, East Wing, Room 12",hi:"ग्राउंड फ़्लोर, पूर्वी विंग, कमरा 12",mr:"तळमजला, पूर्व विंग, खोली 12"},
+      room:{en:"Room 12",hi:"कमरा 12",mr:"खोली 12"},
+      slip:{bldg:"Ground Fl · East Wing",room:"12",dept:"DIABETOLOGY / GEN MED"},
+      steps:[
+        {dir:"left",lm:{en:"Ground floor pharmacy",hi:"दवाई काउंटर (फ़ार्मेसी)",mr:"औषध काउंटर (फार्मसी)"},
+         t:{en:"Stay on the ground floor and walk left past the pharmacy counter.",hi:"ग्राउंड फ़्लोर पर ही रहिए और बाईं ओर दवाई काउंटर के आगे चलिए।",mr:"तळमजल्यावरच रहा आणि डावीकडे औषध काउंटरच्या पुढे चाला."}},
+        {dir:"straight",lm:{en:"Courtyard garden",hi:"आँगन वाला बगीचा",mr:"अंगणातील बाग"},
+         t:{en:"Continue toward the courtyard garden.",hi:"आगे आँगन वाले बगीचे की तरफ़ चलते रहिए।",mr:"पुढे अंगणातील बागेकडे चालत रहा."}},
+        {dir:"left",lm:{en:"Room 12, facing the garden",hi:"कमरा 12, बगीचे के सामने",mr:"खोली 12, बागेसमोर"},
+         t:{en:"Room 12 is the second door on your left, facing the garden.",hi:"कमरा 12 आपके बाईं ओर दूसरा दरवाज़ा है, बगीचे के सामने।",mr:"खोली 12 तुमच्या डावीकडे दुसरे दार आहे, बागेसमोर."}}
+      ]
+    }
+  },
+  patients:{
+    eknath:{
+      name:{en:"Eknath Patil",hi:"एकनाथ पाटील",mr:"एकनाथ पाटील"}, age:64, sex:"M", uhid:"NCH-26-004821",
+      tag:"Kidney follow-up", token:"42", doc:"joshi", ahead:2, perPt:7.5, langs:["mr","hi"], otp:"1234", phone:"98XXX XX421",
+      meds:[
+        {name:"Telmisartan 40mg", color:"red", times:["morning"],
+         plain:{en:"Red strip: 1 tablet every morning, after breakfast.",hi:"लाल पत्ते वाली गोली: रोज़ सुबह नाश्ते के बाद 1 गोली।",mr:"लाल पत्त्याची गोळी: रोज सकाळी नाश्त्यानंतर 1 गोळी."}},
+        {name:"Torsemide 10mg", color:"yellow", times:["morning"],
+         plain:{en:"Yellow strip: 1 tablet every morning.",hi:"पीले पत्ते वाली गोली: रोज़ सुबह 1 गोली।",mr:"पिवळ्या पत्त्याची गोळी: रोज सकाळी 1 गोळी."}}
+      ],
+      advice:{en:"Drink at most 4 steel glasses of water in the whole day. Avoid salty pickles and papad.",hi:"पूरे दिन में ज़्यादा से ज़्यादा 4 स्टील के गिलास पानी पीजिए। नमकीन अचार और पापड़ मत खाइए।",mr:"दिवसभरात जास्तीत जास्त 4 स्टीलचे ग्लास पाणी प्या. खारट लोणचे आणि पापड टाळा."},
+      trend:{improving:true,
+        label:{en:"Creatinine: 2.4 in June → 1.9 today",hi:"क्रिएटिनिन: जून में 2.4 → आज 1.9",mr:"क्रिएटिनिन: जूनमध्ये 2.4 → आज 1.9"},
+        spoken:{en:"Compared to your last visit: your creatinine was 2.4 in June. Today it is 1.9. This is improving. Keep going.",hi:"पिछली बार से तुलना: जून में आपका क्रिएटिनिन 2.4 था। आज 1.9 है। यानी सुधार हो रहा है। ऐसे ही चलते रहिए।",mr:"मागच्या भेटीशी तुलना: जूनमध्ये तुमचे क्रिएटिनिन 2.4 होते. आज ते 1.9 आहे. म्हणजे सुधारणा होत आहे. असेच चालू ठेवा."}}
+    },
+    sunita:{
+      name:{en:"Sunita Devi",hi:"सुनीता देवी",mr:"सुनीता देवी"}, age:58, sex:"F", uhid:"NCH-26-007193",
+      tag:"First cardiology visit", token:"19", doc:"deshmukh", ahead:4, perPt:6.25, langs:["hi"], otp:"5678", phone:"97XXX XX308",
+      meds:[
+        {name:"Atorvastatin 10mg", color:"white", times:["night"],
+         plain:{en:"White strip: 1 tablet at night, after dinner.",hi:"सफ़ेद पत्ते वाली गोली: रात को खाने के बाद 1 गोली।",mr:"पांढऱ्या पत्त्याची गोळी: रात्री जेवणानंतर 1 गोळी."}},
+        {name:"Aspirin 75mg", color:"blue", times:["afternoon"],
+         plain:{en:"Blue strip: 1 tablet in the afternoon, after lunch.",hi:"नीले पत्ते वाली गोली: दोपहर खाने के बाद 1 गोली।",mr:"निळ्या पत्त्याची गोळी: दुपारी जेवणानंतर 1 गोळी."}}
+      ],
+      advice:{en:"Take a light walk every evening. Avoid fried and oily food.",hi:"रोज़ शाम को हल्की सैर कीजिए। तला हुआ और तेल वाला खाना मत खाइए।",mr:"रोज संध्याकाळी हलके फिरायला जा. तळलेले आणि तेलकट पदार्थ टाळा."},
+      trend:{improving:null,
+        label:{en:"First visit — today starts your record",hi:"पहली बार — आज से आपका रिकॉर्ड शुरू",mr:"पहिली भेट — आजपासून तुमचा रेकॉर्ड सुरू"},
+        spoken:{en:"This is your first visit, so there is no old report to compare. Today's report starts your record.",hi:"यह आपकी पहली बार की जाँच है, इसलिए पुरानी रिपोर्ट से तुलना नहीं है। आज की रिपोर्ट से आपका रिकॉर्ड शुरू हुआ है।",mr:"ही तुमची पहिली भेट आहे, त्यामुळे जुन्या रिपोर्टशी तुलना नाही. आजच्या रिपोर्टपासून तुमचा रेकॉर्ड सुरू झाला आहे."}}
+    },
+    rameshwar:{
+      name:{en:"Rameshwar Verma",hi:"रामेश्वर वर्मा",mr:"रामेश्वर वर्मा"}, age:70, sex:"M", uhid:"NCH-26-002256",
+      tag:"Diabetes follow-up", token:"08", doc:"kulkarni", ahead:1, perPt:5, langs:["hi","en"], otp:"4321", phone:"99XXX XX764",
+      meds:[
+        {name:"Metformin 500mg", color:"green", times:["morning","night"],
+         plain:{en:"Green strip: 1 tablet in the morning after breakfast, and 1 tablet at night after dinner.",hi:"हरे पत्ते वाली गोली: सुबह नाश्ते के बाद 1 गोली, और रात खाने के बाद 1 गोली।",mr:"हिरव्या पत्त्याची गोळी: सकाळी नाश्त्यानंतर 1 गोळी, आणि रात्री जेवणानंतर 1 गोळी."}}
+      ],
+      advice:{en:"Avoid sugary tea and sweets. Eat your meals on time.",hi:"मीठी चाय और मिठाई से बचिए। खाना समय पर खाइए।",mr:"साखरेचा चहा आणि मिठाई टाळा. जेवण वेळेवर घ्या."},
+      trend:{improving:true,
+        label:{en:"Fasting sugar: 195 last time → 142 today",hi:"खाली पेट शुगर: पिछली बार 195 → आज 142",mr:"उपाशीपोटी साखर: मागच्या वेळी 195 → आज 142"},
+        spoken:{en:"Compared to your last visit: your fasting sugar was 195. Today it is 142. This is improving.",hi:"पिछली बार से तुलना: आपकी खाली पेट शुगर 195 थी। आज 142 है। यानी सुधार हो रहा है।",mr:"मागच्या भेटीशी तुलना: तुमची उपाशीपोटी साखर 195 होती. आज ती 142 आहे. म्हणजे सुधारणा होत आहे."}}
+    }
+  }
+};
+const PILL_COLORS = {red:"#D62828",yellow:"#F2C200",white:"#FFFFFF",blue:"#1E63D6",green:"#2A9D4B"};
+const COLOR_NAME = {red:{en:"Red",hi:"लाल",mr:"लाल"},yellow:{en:"Yellow",hi:"पीली",mr:"पिवळी"},white:{en:"White",hi:"सफ़ेद",mr:"पांढरी"},blue:{en:"Blue",hi:"नीली",mr:"निळी"},green:{en:"Green",hi:"हरी",mr:"हिरवी"}};
+const DOSE_CLOCK = {morning:"8:30 AM",afternoon:"1:30 PM",night:"9:00 PM"};
+
+/* ================================================================
+   LANGUAGES — 22 scheduled + English
+================================================================ */
+const LANGS = [
+  {c:"hi",n:"हिंदी",e:"Hindi",k:["hindi","हिंदी","हिन्दी"]},
+  {c:"mr",n:"मराठी",e:"Marathi",k:["marathi","मराठी"]},
+  {c:"en",n:"English",e:"English",k:["english","इंग्लिश","अंग्रेजी","अंग्रेज़ी","इंग्रजी"]},
+  {c:"as",n:"অসমীয়া",e:"Assamese",k:["assamese","असमिया","असमी"],fb:"en"},
+  {c:"bn",n:"বাংলা",e:"Bengali",k:["bengali","bangla","बंगाली","बांग्ला"],fb:"en"},
+  {c:"brx",n:"बड़ो",e:"Bodo",k:["bodo","बोडो","बड़ो"],fb:"hi"},
+  {c:"doi",n:"डोगरी",e:"Dogri",k:["dogri","डोगरी"],fb:"hi"},
+  {c:"gu",n:"ગુજરાતી",e:"Gujarati",k:["gujarati","गुजराती"],fb:"hi"},
+  {c:"kn",n:"ಕನ್ನಡ",e:"Kannada",k:["kannada","कन्नड़","कन्नड"],fb:"en"},
+  {c:"ks",n:"کٲشُر",e:"Kashmiri",k:["kashmiri","कश्मीरी"],fb:"hi"},
+  {c:"kok",n:"कोंकणी",e:"Konkani",k:["konkani","कोंकणी"],fb:"mr"},
+  {c:"mai",n:"मैथिली",e:"Maithili",k:["maithili","मैथिली"],fb:"hi"},
+  {c:"ml",n:"മലയാളം",e:"Malayalam",k:["malayalam","मलयालम"],fb:"en"},
+  {c:"mni",n:"মৈতৈলোন্",e:"Manipuri",k:["manipuri","मणिपुरी","meitei"],fb:"en"},
+  {c:"ne",n:"नेपाली",e:"Nepali",k:["nepali","नेपाली"],fb:"hi"},
+  {c:"or",n:"ଓଡ଼ିଆ",e:"Odia",k:["odia","oriya","ओडिया","उड़िया"],fb:"en"},
+  {c:"pa",n:"ਪੰਜਾਬੀ",e:"Punjabi",k:["punjabi","पंजाबी"],fb:"hi"},
+  {c:"sa",n:"संस्कृतम्",e:"Sanskrit",k:["sanskrit","संस्कृत"],fb:"hi"},
+  {c:"sat",n:"ᱥᱟᱱᱛᱟᱲᱤ",e:"Santali",k:["santali","संथाली"],fb:"en"},
+  {c:"sd",n:"سنڌي",e:"Sindhi",k:["sindhi","सिंधी"],fb:"hi"},
+  {c:"ta",n:"தமிழ்",e:"Tamil",k:["tamil","तमिल"],fb:"en"},
+  {c:"te",n:"తెలుగు",e:"Telugu",k:["telugu","तेलुगु","तेलगू"],fb:"en"},
+  {c:"ur",n:"اردو",e:"Urdu",k:["urdu","उर्दू"],fb:"hi"},
+];
+const FULL = ["hi","mr","en"];
+const LOCALE = {hi:"hi-IN",mr:"mr-IN",en:"en-IN"};
+const SHORT = {hi:"हिं",mr:"मरा",en:"EN"};
+
+/* ================================================================
+   UI COPY + SPOKEN SCRIPTS (en / hi / mr)
+================================================================ */
+const UI = {
+  dirTitle:{en:"Way to your doctor",hi:"डॉक्टर तक का रास्ता",mr:"डॉक्टरांकडे जाण्याचा रस्ता"},
+  stepOf:{en:(i,n)=>`Step ${i} of ${n}`,hi:(i,n)=>`कदम ${i} / ${n}`,mr:(i,n)=>`पायरी ${i} / ${n}`},
+  nextStep:{en:"Next step",hi:"अगला कदम",mr:"पुढची पायरी"},
+  next:{en:"Next",hi:"इसके बाद",mr:"यानंतर"},
+  reached:{en:"You have arrived. Sit near the room.",hi:"आप पहुँच गए। कमरे के पास बैठिए।",mr:"तुम्ही पोहोचलात. खोलीजवळ बसा."},
+  again:{en:"Start again",hi:"फिर से",mr:"पुन्हा"},
+  queueTitle:{en:"Your turn",hi:"आपकी बारी",mr:"तुमचा नंबर"},
+  ahead:{en:"patients ahead",hi:"मरीज़ आगे",mr:"रुग्ण पुढे"},
+  wait:{en:m=>`~${m} min wait`,hi:m=>`लगभग ${m} मिनट`,mr:m=>`सुमारे ${m} मिनिटे`},
+  calm:{en:"Sit comfortably — I'll tell you",hi:"आराम से बैठिए — मैं बता दूँगी",mr:"आरामात बसा — मी सांगेन"},
+  turnNow:{en:"Your turn now!",hi:"अब आपकी बारी!",mr:"आता तुमचा नंबर!"},
+  goRoom:{en:r=>`Please go to ${r}`,hi:r=>`कृपया ${r} में जाइए`,mr:r=>`कृपया ${r} मध्ये जा`},
+  medTitle:{en:"Medicine guide",hi:"दवाई की जानकारी",mr:"औषध माहिती"},
+  medLocked:{en:"Unlocks after consultation & pharmacist check",hi:"डॉक्टर से मिलने और फ़ार्मासिस्ट जाँच के बाद खुलेगा",mr:"डॉक्टरांची भेट व फार्मासिस्ट तपासणीनंतर उघडेल"},
+  verified:{en:"Pharmacist verified",hi:"फ़ार्मासिस्ट ने जाँचा",mr:"फार्मासिस्टने तपासले"},
+  otpAsk:{en:p=>`Say or type the 4-digit code sent to ${p}`,hi:p=>`${p} पर आया 4 अंकों का कोड बोलिए या लिखिए`,mr:p=>`${p} वर आलेला 4 अंकी कोड बोला किंवा लिहा`},
+  unlock:{en:"Open",hi:"खोलें",mr:"उघडा"},
+  morning:{en:"Morning",hi:"सुबह",mr:"सकाळी"},
+  afternoon:{en:"Afternoon",hi:"दोपहर",mr:"दुपारी"},
+  night:{en:"Night",hi:"रात",mr:"रात्री"},
+  improving:{en:"Improving",hi:"सुधार",mr:"सुधारणा"},
+  firstVisit:{en:"First visit",hi:"पहली बार",mr:"पहिली भेट"},
+  sendFamily:{en:"Send to Family · 20s audio",hi:"परिवार को भेजें · 20 सेकंड",mr:"कुटुंबाला पाठवा · 20 सेकंद"},
+  speak:{en:"Tap & speak",hi:"बोलकर पूछें",mr:"बोलून विचारा"},
+  listening:{en:"Listening…",hi:"सुन रही हूँ…",mr:"ऐकत आहे…"},
+  getReady:{en:"One moment…",hi:"एक पल…",mr:"एक क्षण…"},
+  replay:{en:"Replay",hi:"फिर सुनें",mr:"पुन्हा ऐका"},
+  homeCare:{en:"Home Care",hi:"घर पर देखभाल",mr:"घरची काळजी"},
+  hospital:{en:"Hospital",hi:"अस्पताल",mr:"रुग्णालय"},
+  chipsTitle:{en:"Tap what you need",hi:"जो चाहिए उसे दबाइए",mr:"जे हवे ते दाबा"},
+  chipsSub:{en:"I will read it out loud.",hi:"मैं बोलकर बताऊँगी।",mr:"मी मोठ्याने सांगेन."},
+  cDir:{en:"Directions",hi:"रास्ता",mr:"रस्ता"},
+  cQueue:{en:"Queue Status",hi:"मेरा नंबर",mr:"माझा नंबर"},
+  cMed:{en:"Medicine Guide",hi:"दवाई",mr:"औषध"},
+  cHelp:{en:"Call Helpdesk",hi:"हेल्पडेस्क बुलाएँ",mr:"हेल्पडेस्क बोलवा"},
+  homeTitle:{en:"Home",hi:"घर",mr:"घर"},
+  dayOf:{en:(d)=>`Day ${d} of 14`,hi:d=>`दिन ${d} / 14`,mr:d=>`दिवस ${d} / 14`},
+  course:{en:"14-day medicine course",hi:"14 दिन का दवाई कोर्स",mr:"14 दिवसांचा औषध कोर्स"},
+  savedRx:{en:"Saved audio prescription",hi:"सहेजी हुई आवाज़ वाली पर्ची",mr:"जतन केलेली आवाजातील चिठ्ठी"},
+  fullRx:{en:"Full prescription",hi:"पूरी पर्ची",mr:"पूर्ण चिठ्ठी"},
+  famRecap:{en:"Family recap",hi:"परिवार के लिए सार",mr:"कुटुंबासाठी सारांश"},
+  reminders:{en:"Today's dose reminders",hi:"आज की दवाई की याद",mr:"आजच्या औषधांची आठवण"},
+  notifOn:{en:"Notifications on",hi:"सूचना चालू",mr:"सूचना सुरू"},
+  d14Title:{en:"Medicines finish tomorrow",hi:"दवाइयाँ कल ख़त्म",mr:"औषधे उद्या संपतील"},
+  bookYes:{en:"Yes, book",hi:"हाँ, बुक करें",mr:"हो, बुक करा"},
+  notNow:{en:"Not now",hi:"अभी नहीं",mr:"आत्ता नको"},
+  bookedT:{en:"Follow-up booked",hi:"फ़ॉलो-अप बुक हो गया",mr:"फॉलो-अप बुक झाला"},
+  reserved:{en:t=>`Token #${t} pre-reserved`,hi:t=>`टोकन #${t} रिज़र्व`,mr:t=>`टोकन #${t} राखीव`},
+  expired:{en:"Paper slip expired (24h). Your private vault opens with your code.",hi:"काग़ज़ की पर्ची (24 घंटे) ख़त्म। आपका निजी वॉल्ट कोड से खुलेगा।",mr:"कागदी चिठ्ठी (24 तास) संपली. तुमचे खाजगी वॉल्ट कोडने उघडेल."},
+  vaultTitle:{en:"Your private medicine vault",hi:"आपका निजी दवाई वॉल्ट",mr:"तुमचे खाजगी औषध वॉल्ट"},
+  tier1:{en:"Tier 1 · Slip",hi:"स्तर 1 · पर्ची",mr:"स्तर 1 · चिठ्ठी"},
+  tier2:{en:"Tier 2 · OTP vault",hi:"स्तर 2 · OTP वॉल्ट",mr:"स्तर 2 · OTP वॉल्ट"},
+  atHome:{en:"At home",hi:"घर पर",mr:"घरी"},
+};
+
+const SAY = {
+  greet:{
+    en:(p,d,ahead,mins)=>`Namaste ${L(p.name)}. Your token number is ${p.token}. You will see ${L(d.name)}, in ${L(d.loc)}. First step: ${L(d.steps[0].t)} There are ${ahead} patients ahead of you, about ${mins} minutes. Please sit comfortably, I will tell you when it is your turn.`,
+    hi:(p,d,ahead,mins)=>`नमस्ते ${L(p.name)} जी। आपका टोकन नंबर ${p.token} है। आपको ${L(d.name)} से मिलना है, ${L(d.loc)}। पहला कदम: ${L(d.steps[0].t)} आपसे पहले ${ahead} मरीज़ हैं, लगभग ${mins} मिनट। आराम से बैठिए, आपकी बारी आने पर मैं बता दूँगी।`,
+    mr:(p,d,ahead,mins)=>`नमस्कार ${L(p.name)}. तुमचा टोकन नंबर ${p.token} आहे. तुम्हाला ${L(d.name)} यांना भेटायचे आहे, ${L(d.loc)}. पहिली पायरी: ${L(d.steps[0].t)} तुमच्या आधी ${ahead} रुग्ण आहेत, सुमारे ${mins} मिनिटे. आरामात बसा, तुमचा नंबर आल्यावर मी सांगेन.`
+  },
+  step:{en:(i,t)=>`Step ${i}. ${t}`,hi:(i,t)=>`कदम ${i}। ${t}`,mr:(i,t)=>`पायरी ${i}. ${t}`},
+  arrived:{en:"You have arrived. Please sit near the room. I will tell you when it is your turn.",hi:"बस, आप पहुँच गए। कमरे के पास बैठ जाइए। आपकी बारी आने पर मैं बता दूँगी।",mr:"तुम्ही पोहोचलात. खोलीजवळ बसा. तुमचा नंबर आल्यावर मी सांगेन."},
+  lastStep:{en:(t,r)=>`You are on the last step. ${t}`,hi:(t,r)=>`यह आख़िरी कदम है। ${t}`,mr:(t,r)=>`ही शेवटची पायरी आहे. ${t}`},
+  queue:{
+    en:(n,m,d)=>`${n} ${n==1?"patient is":"patients are"} ahead of you. About ${m} minutes. ${L(d.name)} is seeing patients now. Please sit comfortably. You do not need to stand at the door. I will tell you when it is your turn.`,
+    hi:(n,m,d)=>`आपसे पहले ${n} मरीज़ हैं। लगभग ${m} मिनट लगेंगे। ${L(d.name)} अभी मरीज़ देख रहे हैं। आराम से बैठिए, दरवाज़े पर खड़े होने की ज़रूरत नहीं। आपकी बारी आने पर मैं बता दूँगी।`,
+    mr:(n,m,d)=>`तुमच्या आधी ${n} रुग्ण आहेत. सुमारे ${m} मिनिटे लागतील. ${L(d.name)} आता रुग्ण तपासत आहेत. आरामात बसा, दारात उभे राहण्याची गरज नाही. तुमचा नंबर आल्यावर मी सांगेन.`
+  },
+  oneLeft:{en:"Only 1 patient is ahead of you now. Please get ready.",hi:"अब आपसे पहले सिर्फ़ 1 मरीज़ है। तैयार हो जाइए।",mr:"आता तुमच्या आधी फक्त 1 रुग्ण आहे. तयार व्हा."},
+  turn:{en:(d)=>`It is your turn now, token ${P().token}. Please go to ${L(d.room)}. ${L(d.name)} is ready for you.`,hi:(d)=>`टोकन ${P().token}, अब आपकी बारी है। कृपया ${L(d.room)} में जाइए। ${L(d.name)} आपका इंतज़ार कर रहे हैं।`,mr:(d)=>`टोकन ${P().token}, आता तुमचा नंबर आहे. कृपया ${L(d.room)} मध्ये जा. ${L(d.name)} तुमची वाट पाहत आहेत.`},
+  medLocked:{en:"Your medicine guide opens after you see the doctor and the pharmacist checks your prescription. I will tell you as soon as it is ready.",hi:"आपकी दवाई की जानकारी डॉक्टर से मिलने और फ़ार्मासिस्ट की जाँच के बाद खुलेगी। तैयार होते ही मैं आपको बता दूँगी।",mr:"डॉक्टरांना भेटल्यानंतर आणि फार्मासिस्टने तपासल्यानंतर तुमची औषध माहिती उघडेल. तयार होताच मी तुम्हाला सांगेन."},
+  verifiedNow:{en:"Good news. The pharmacist has checked your prescription. To keep it private, please say or type the 4-digit code sent to your phone.",hi:"अच्छी ख़बर। फ़ार्मासिस्ट ने आपकी पर्ची जाँच ली है। सुरक्षा के लिए, अपने फ़ोन पर आया 4 अंकों का कोड बोलिए या लिखिए।",mr:"चांगली बातमी. फार्मासिस्टने तुमची चिठ्ठी तपासली आहे. सुरक्षिततेसाठी, तुमच्या फोनवर आलेला 4 अंकी कोड बोला किंवा लिहा."},
+  askOtp:{en:"To keep your medicines private, please say the 4-digit code sent to your phone, one digit at a time.",hi:"आपकी दवाई की जानकारी निजी है। कृपया फ़ोन पर आया 4 अंकों का कोड, एक-एक अंक करके बोलिए।",mr:"तुमची औषध माहिती खाजगी आहे. कृपया फोनवर आलेला 4 अंकी कोड, एक-एक अंक करून बोला."},
+  otpWrong:{en:"That code did not match. Please try again, slowly, one digit at a time.",hi:"यह कोड सही नहीं है। कृपया धीरे-धीरे, एक-एक अंक करके फिर से बोलिए।",mr:"हा कोड जुळला नाही. कृपया हळू, एक-एक अंक करून पुन्हा बोला."},
+  unlockedIntro:{en:"Thank you, it is open. Here is how to take your medicines.",hi:"धन्यवाद, खुल गया। दवाई ऐसे लेनी है।",mr:"धन्यवाद, उघडले. औषधे अशी घ्यायची आहेत."},
+  medIntro:{en:"Here is how to take your medicines.",hi:"दवाई ऐसे लेनी है।",mr:"औषधे अशी घ्यायची आहेत."},
+  homeAdvice:{en:"At home:",hi:"घर पर:",mr:"घरी:"},
+  safety:{en:"I cannot change your medicines. Please ask your doctor or the hospital pharmacist.",hi:"मैं आपकी दवाई नहीं बदल सकती। कृपया अपने डॉक्टर या अस्पताल के फ़ार्मासिस्ट से पूछिए।",mr:"मी तुमची औषधे बदलू शकत नाही. कृपया तुमच्या डॉक्टरांना किंवा रुग्णालयाच्या फार्मासिस्टला विचारा."},
+  noise:{en:"It is noisy here, please hold the phone closer and speak again.",hi:"यहाँ बहुत शोर है, कृपया फ़ोन पास रखकर फिर से बोलिए।",mr:"इथे खूप आवाज आहे, कृपया फोन जवळ धरून पुन्हा बोला."},
+  clarify:{en:"Sorry, I did not catch that. Are you asking for directions to your room, or your queue number?",hi:"माफ़ कीजिए, मैं समझ नहीं पाई। क्या आप अपने कमरे का रास्ता पूछ रहे हैं, या अपना नंबर?",mr:"माफ करा, मला समजले नाही. तुम्ही खोलीचा रस्ता विचारत आहात, की तुमचा नंबर?"},
+  chips:{en:"No problem. Just tap one of these big buttons, or call the helpdesk.",hi:"कोई बात नहीं। नीचे दिए बड़े बटन में से एक दबाइए, या हेल्पडेस्क को बुलाइए।",mr:"काही हरकत नाही. खालीलपैकी एक मोठे बटण दाबा, किंवा हेल्पडेस्कला बोलवा."},
+  helpdesk:{en:"I have called the helpdesk. Someone from the green inquiry desk is coming to you. Please stay where you are.",hi:"मैंने हेल्पडेस्क को बुला दिया है। हरे पूछताछ काउंटर से कोई आपके पास आ रहा है। कृपया वहीं रहिए।",mr:"मी हेल्पडेस्कला बोलावले आहे. हिरव्या चौकशी काउंटरवरून कोणीतरी तुमच्याकडे येत आहे. कृपया तिथेच थांबा."},
+  famIntro:{en:(p,d)=>`Message from SetuCare for ${L(p.name)}'s family. Today ${L(p.name)} saw ${L(d.name)}. Medicines for 14 days.`,hi:(p,d)=>`सेतुकेयर की ओर से ${L(p.name)} जी के परिवार के लिए संदेश। आज ${L(p.name)} जी ने ${L(d.name)} को दिखाया। 14 दिन की दवाई।`,mr:(p,d)=>`सेतुकेयरकडून ${L(p.name)} यांच्या कुटुंबासाठी संदेश. आज ${L(p.name)} यांनी ${L(d.name)} यांना दाखवले. 14 दिवसांची औषधे.`},
+  famOutro:{en:"Please help with the medicines at home.",hi:"कृपया घर पर दवाई में मदद कीजिए।",mr:"कृपया घरी औषधांमध्ये मदत करा."},
+  famReady:{en:"Your family recap is ready. Tap share to send it on WhatsApp.",hi:"परिवार के लिए संदेश तैयार है। व्हाट्सऐप पर भेजने के लिए शेयर दबाइए।",mr:"कुटुंबासाठी संदेश तयार आहे. व्हॉट्सॲपवर पाठवण्यासाठी शेअर दाबा."},
+  day14:{en:d=>`Your 14-day medicines finish tomorrow. Should I book your follow-up with ${L(d.name)}?`,hi:d=>`आपकी 14 दिन की दवाइयाँ कल ख़त्म हो जाएँगी। क्या मैं ${L(d.name)} के साथ आपका फ़ॉलो-अप बुक कर दूँ?`,mr:d=>`तुमची 14 दिवसांची औषधे उद्या संपतील. मी ${L(d.name)} यांच्याकडे तुमचा फॉलो-अप बुक करू का?`},
+  booked:{en:(d,w,t)=>`Done. Your follow-up with ${L(d.name)} is booked for ${w}. Token ${t} is reserved for you. Please bring your old slip and medicine strips.`,hi:(d,w,t)=>`हो गया। ${L(d.name)} के साथ आपका फ़ॉलो-अप ${w} बुक हो गया है। टोकन ${t} आपके लिए रिज़र्व है। अपनी पुरानी पर्ची और दवाई के पत्ते साथ लाइए।`,mr:(d,w,t)=>`झाले. ${L(d.name)} यांच्याकडे तुमचा फॉलो-अप ${w} बुक झाला आहे. टोकन ${t} तुमच्यासाठी राखीव आहे. जुनी चिठ्ठी आणि औषधांची पत्ती सोबत आणा.`},
+  declined:{en:"Okay. I will remind you again tomorrow morning.",hi:"ठीक है। मैं कल सुबह फिर याद दिला दूँगी।",mr:"ठीक आहे. मी उद्या सकाळी पुन्हा आठवण करून देईन."},
+  homeWelcome:{en:p=>`Welcome home, ${L(p.name)}. Your saved prescription and reminders are here.`,hi:p=>`नमस्ते ${L(p.name)} जी। आपकी सहेजी हुई पर्ची और दवाई की याद यहाँ है।`,mr:p=>`नमस्कार ${L(p.name)}. तुमची जतन केलेली चिठ्ठी आणि आठवणी इथे आहेत.`},
+  homeGate:{en:"Your paper slip has expired. Please say or type your 4-digit code to open your medicine vault.",hi:"आपकी काग़ज़ की पर्ची ख़त्म हो गई है। दवाई वॉल्ट खोलने के लिए अपना 4 अंकों का कोड बोलिए या लिखिए।",mr:"तुमची कागदी चिठ्ठी संपली आहे. औषध वॉल्ट उघडण्यासाठी तुमचा 4 अंकी कोड बोला किंवा लिहा."},
+  doseNow:{en:(c,t)=>`Reminder: it is time for your ${c} tablet.`,hi:(c,t)=>`याद दिला रही हूँ: ${c} गोली का समय हो गया है।`,mr:(c,t)=>`आठवण: ${c} गोळीची वेळ झाली आहे.`},
+  langPick:{en:"Please tap your language.",hi:"कृपया अपनी भाषा पर टैप कीजिए। Please tap your language.",mr:"कृपया तुमच्या भाषेवर टॅप करा."},
+  fallback:{en:l=>`Full voice for ${l} is coming soon. For now, I will speak in English.`,hi:l=>`${l} में पूरी आवाज़ जल्द आ रही है। अभी मैं हिंदी में बोलूँगी।`,mr:l=>`${l} मध्ये पूर्ण आवाज लवकरच येत आहे. सध्या मी मराठीत बोलेन.`},
+  repeatNone:{en:"Please tap the microphone and ask me anything.",hi:"माइक दबाकर मुझसे कुछ भी पूछिए।",mr:"माइक दाबून मला काहीही विचारा."},
+  turnFirst:{en:"Please see the doctor first. After the pharmacist checks your prescription, your medicine guide will open.",hi:"पहले डॉक्टर को दिखाइए। फ़ार्मासिस्ट की जाँच के बाद दवाई की जानकारी खुल जाएगी।",mr:"आधी डॉक्टरांना दाखवा. फार्मासिस्टच्या तपासणीनंतर औषध माहिती उघडेल."},
+};
+
+/* ================================================================
+   STATE
+================================================================ */
+const S = {
+  pid:"eknath", lang:"hi", step:0, ahead:2, initAhead:2,
+  verified:false, unlocked:false, awaiting:null, strikes:0, noisy:false,
+  last:"", screen:"scan", listening:false, day14:false, booked:null, pendingDay14:false,
+  guided:false, homeFrom:"main", langReturn:"main"
+};
+const P = ()=>DB.patients[S.pid];
+const D = ()=>DB.doctors[P().doc];
+function L(o){ if(o==null) return ""; if(typeof o==="string") return o; return o[S.lang] ?? o.en; }
+function T(k,...a){ const v=L(UI[k]); return typeof v==="function"?v(...a):v; }
+function Y(k,...a){ const v=SAY[k][S.lang]??SAY[k].en; return typeof v==="function"?v(...a):v; }
+const $ = id=>document.getElementById(id);
+const mins = ()=>Math.round(S.ahead*P().perPt);
+
+function resetPatient(pid){
+  S.pid=pid; const p=P();
+  S.step=0; S.ahead=p.ahead; S.initAhead=p.ahead; S.verified=false; S.unlocked=false;
+  S.awaiting=null; S.strikes=0; S.day14=false; S.booked=null; S.pendingDay14=false;
+}
+
+/* ================================================================
+   AUDIO: chimes (Web Audio)
+================================================================ */
+let AC=null;
+function ac(){ if(!AC){ try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){} } if(AC&&AC.state==="suspended") AC.resume(); return AC; }
+function tone(freqs,dur=0.12,type="sine",vol=0.18){
+  const a=ac(); if(!a) return; let t=a.currentTime;
+  freqs.forEach(f=>{ const o=a.createOscillator(), g=a.createGain(); o.type=type; o.frequency.value=f;
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+0.02); g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+    o.connect(g).connect(a.destination); o.start(t); o.stop(t+dur+0.02); t+=dur*0.85; });
+}
+const chimeStart=()=>tone([660,990],0.13);
+const chimeStop=()=>tone([880,587],0.12);
+const lowTone=()=>tone([196,165],0.32,"triangle",0.22);
+
+/* ================================================================
+   TEXT-TO-SPEECH (0.9x, chunked, promise-based)
+================================================================ */
+let VOICES=[]; const synth=window.speechSynthesis;
+function loadVoices(){ if(synth) VOICES=synth.getVoices(); }
+if(synth){ loadVoices(); synth.onvoiceschanged=loadVoices; }
+function pickVoice(lang){
+  const want=LOCALE[lang];
+  const byLang=l=>VOICES.filter(v=>v.lang&&v.lang.replace("_","-").toLowerCase()===l.toLowerCase());
+  const pref=arr=>arr.find(v=>/google/i.test(v.name))||arr.find(v=>/female|swara|lekha|heera|kalpana|neerja/i.test(v.name))||arr[0];
+  let v=pref(byLang(want));
+  if(!v && lang==="mr") v=pref(byLang("hi-IN"));              // Marathi fallback: Hindi voice reads Devanagari well
+  if(!v && lang==="en") v=pref(byLang("en-GB"))||pref(VOICES.filter(x=>/^en/i.test(x.lang)));
+  if(!v) v=pref(VOICES.filter(x=>x.lang&&x.lang.toLowerCase().startsWith(lang)));
+  return v||null;
+}
+let speakSeq=0, speakResolve=null, speakingNow=false;
+function speak(text,{save=true,lang=S.lang}={}){
+  if(save) S.last=text;
+  setBot(text,true);
+  if(speakResolve){ speakResolve(); speakResolve=null; }
+  const id=++speakSeq;
+  return new Promise(res=>{
+    speakResolve=res;
+    const done=()=>{ if(id!==speakSeq) return; speakingNow=false; setBot(text,false); updateMic(); if(speakResolve===res){speakResolve=null;} res(); };
+    const est=Math.max(2500,text.length*75)+2500;
+    const safety=setTimeout(done,est);
+    if(!synth){ return; }
+    synth.cancel();
+    const parts=text.split(/(?<!Dr|डॉ)(?<=[।!?.])\s+/).map(s=>s.trim()).filter(Boolean);
+    const voice=pickVoice(lang);
+    speakingNow=true; updateMic();
+    setTimeout(()=>{
+      if(id!==speakSeq) return;
+      parts.forEach((p,i)=>{
+        const u=new SpeechSynthesisUtterance(p);
+        u.lang=LOCALE[lang]; if(voice) u.voice=voice; u.rate=0.9; u.pitch=1.0;
+        if(i===parts.length-1){ u.onend=()=>{clearTimeout(safety);done();}; u.onerror=()=>{clearTimeout(safety);done();}; }
+        synth.speak(u);
+      });
+    },60);
+  });
+}
+function stopSpeaking(){ speakSeq++; if(synth) synth.cancel(); speakingNow=false; if(speakResolve){speakResolve();speakResolve=null;} updateMic(); }
+
+/* ================================================================
+   CAPTION
+================================================================ */
+let lastUser="";
+function setBot(text,speaking){
+  const c=$("caption"); if(!c) return;
+  c.innerHTML=(lastUser?`<div class="you"><b>🗣</b> “${esc(lastUser)}”</div>`:"")+
+    `<div class="bot ${speaking?"speaking":""}"><span class="ic">${I.spk}</span><span>${esc(text)}</span></div>`;
+}
+function setUser(t){ lastUser=t; }
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+/* ================================================================
+   SPEECH RECOGNITION (tap-to-talk only, never always-on)
+================================================================ */
+const SR = window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null, gotResult=false, hadError=false;
+function updateMic(){
+  const m=$("mic"), l=$("micLbl"); if(!m) return;
+  m.classList.toggle("live",S.listening);
+  l.innerHTML = S.listening ? `${T("listening")}<small>Tap to stop</small>` : `${T("speak")}<small>Speak / Bolkar Puchhein</small>`;
+}
+function tapMic(){
+  ac();
+  if(S.listening){ try{rec&&rec.stop();}catch(e){} return; }
+  stopSpeaking();
+  if(S.noisy){ simulateNoise(); return; }
+  if(!SR){ openType(); return; }
+  startRec(S.lang, txt=>handleUser(txt.text,txt.conf));
+}
+function startRec(lang,onFinal){
+  gotResult=false; hadError=false;
+  rec=new SR(); rec.lang=LOCALE[lang]||"hi-IN"; rec.interimResults=true; rec.maxAlternatives=3; rec.continuous=false;
+  S.listening=true; updateMic();
+  const c=$("caption"); if(c) c.innerHTML=`<div class="bot"><span class="ic">${I.mic.replace(/#fff/g,"currentColor")}</span><span>${T("getReady")}</span></div>`;
+  rec.onstart=()=>{
+    // 400ms speech-onset buffer: the recogniser is already capturing BEFORE we cue the user,
+    // so lobby noise / slow starts never clip the first syllable.
+    setTimeout(()=>{ if(S.listening){ chimeStart(); if(c) c.innerHTML=`<div class="bot speaking"><span class="ic">${I.mic.replace(/#fff/g,"currentColor")}</span><span>${T("listening")}</span></div>`; } },400);
+  };
+  rec.onresult=e=>{
+    let fin="",conf=1,interim="";
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      const r=e.results[i];
+      if(r.isFinal){ fin+=r[0].transcript; conf=r[0].confidence; } else interim+=r[0].transcript;
+    }
+    if(interim && c) c.innerHTML=`<div class="you"><b>🗣</b> “${esc(interim)}…”</div>`;
+    if(fin){ gotResult=true; S.listening=false; updateMic(); chimeStop(); onFinal({text:fin.trim(),conf}); }
+  };
+  rec.onerror=e=>{
+    hadError=true; S.listening=false; updateMic();
+    if(e.error==="not-allowed"||e.error==="service-not-allowed"){ toast("Microphone blocked — use the text box"); openType(); }
+    else if(e.error==="no-speech"||e.error==="audio-capture"||e.error==="network"){ noiseFallback(); }
+    else if(e.error!=="aborted"){ noiseFallback(); }
+  };
+  rec.onend=()=>{
+    const was=S.listening; S.listening=false; updateMic();
+    if(!gotResult && !hadError){ chimeStop(); noiseFallback(); }
+  };
+  try{ rec.start(); }catch(err){ S.listening=false; updateMic(); openType(); }
+}
+function simulateNoise(){
+  S.listening=true; updateMic(); chimeStart();
+  const c=$("caption"); if(c) c.innerHTML=`<div class="you"><b>🗣</b> ≋≋ <i>(crowd noise, announcements…)</i> ≋≋</div>`;
+  setTimeout(()=>{ S.listening=false; updateMic(); S.noisy=false; renderDrawer(); noiseFallback(); },1700);
+}
+function noiseFallback(){ lowTone(); setUser(""); return speak(Y("noise")); }
+
+/* ================================================================
+   INTENT ENGINE — code-switched Hindi / Marathi / English
+================================================================ */
+function norm(s){
+  return (" "+String(s).toLowerCase()
+    .replace(/[़]/g,"").replace(/ँ/g,"ं")       // drop nukta, chandrabindu→anusvara
+    .replace(/[०-९]/g,d=>"०१२३४५६७८९".indexOf(d))
+    .replace(/[^\p{L}\p{M}\p{N}\s]/gu," ").replace(/\s+/g," ").trim()+" ");
+}
+const NK=list=>list.map(w=>norm(w).trim());
+function has(s,list){ return list.some(w=> /^[a-z]{1,4}$/.test(w) ? s.includes(" "+w+" ") : s.includes(w)); }
+const KW = {
+  nav:NK(["where","next","direction","directions","way","route","reached","which way","go now","aa gaye","aa gya","aa gaya","pahuch","kahan","kaha","kidhar","rasta","raasta","aage","jaayein","jaaye","jau","lift","room","kamra","kamre","कहा","कहां","किधर","रास्ता","आगे","जाएं","जाये","जाऊ","पहुंच","पहुच","आ गए","आ गये","आ गया","लिफ्ट","कमरा","कमरे","कुठे","कुठं","पुढे","रस्ता","पोहोचलो","पोहोचले","खोली","जायचं","जायचे","कसं जाय","डॉक्टर कहा"]),
+  queue:NK(["wait","waiting","queue","turn","my number","token","how long","when will","kab","number","nambar","baari","bari","line","intezaar","intezar","kitna time","kitni der","नंबर","कब","बारी","लाइन","इंतजार","कितना समय","कितनी देर","टोकन","वेळ","किती वेळ","कधी","रांग","थांबा","माझा नंबर"]),
+  med:NK(["medicine","medicines","tablet","tablets","pill","pills","dose","dosage","prescription","dawai","dawa","dawaai","goli","goliyan","kaise leni","how to take","dava","aushadh","oushadh","दवा","दवाई","दवाइ","गोली","गोलियां","पर्ची","कैसे लेनी","कैसे खानी","औषध","गोळी","गोळ्या","कशी घ्यायची","चिठ्ठी"]),
+  hist:NK(["report","past","previous","last time","last visit","change","compare","progress","better","pichli","pichhli","badlav","badlaav","farak","fark","blood test","khoon jaanch","khoon ki jaanch","khoon","rakt tapasani","rakt","creatinine","sugar","रिपोर्ट","पिछली","पिछले","बदलाव","फर्क","खून","खून जांच","जांच","रक्त","रक्त तपासणी","तपासणी","मागच्या","मागील","बदल","क्रिएटिनिन","शुगर","साखर","सुधार"]),
+  family:NK(["family","send","share","whatsapp","son","daughter","bete","beta","beti","bhejo","bhej do","parivar","ghar wale","gharwalo","परिवार","भेजो","भेज दो","घरवाले","घर वाले","बेटे","बेटी","व्हाट्सएप","कुटुंब","पाठवा","घरच्यांना","मुलाला","मुलीला"]),
+  rebook:NK(["book","booking","follow up","followup","appointment","refill","next visit","home care","dobara dikhana","बुक","अपॉइंटमेंट","फॉलो","दोबारा","होम केयर","पुन्हा दाखव"]),
+  yes:NK(["yes","yeah","yep","sure","okay","ok","please do","haan","han","haa","ha","ji","theek","thik","kar do","kardo","karo","book it","हां","हा","जी","ठीक","कर दो","करो","हो","होय","करा","चालेल","बरं"]),
+  no:NK(["no","nope","not now","later","nahi","nahin","mat","baad","नहीं","नही","मत","बाद","नाही","नको","नंतर"]),
+  alter:NK(["stop","quit","skip","double","increase","decrease","reduce","change my","more","less","instead","band","chhod","chod","kam","zyada","jyada","badal","बंद","छोड","कम","ज्यादा","बदल","दुगनी","थांबव","सोड","जास्त"]),
+  diag:NK(["diagnose","diagnosis","what disease","which disease","cancer","am i sick","is it serious","kya bimari","kaun si bimari","bimari","कौन सी बीमारी","क्या बीमारी","बीमारी","कैंसर","कोणता आजार","आजार"]),
+  medword:NK(["pill","tablet","medicine","dawai","dawa","goli","red","yellow","white","blue","green","laal","lal","peeli","hari","neeli","safed","दवा","दवाई","गोली","लाल","पीली","हरी","नीली","सफेद","औषध","गोळी","पिवळी","हिरवी","निळी","पांढरी"]),
+  help:NK(["help","helpdesk","help desk","staff","nurse","madad","sahayata","मदद","सहायता","हेल्प","मदत","नर्स"]),
+  repeat:NK(["repeat","again","say again","phir se","fir se","dobara bolo","once more","फिर से","दोबारा बोल","पुन्हा सांगा","परत सांगा"]),
+  lang:NK(["language","bhasha","change language","भाषा"]),
+  hello:NK(["hello","hi setu","namaste","namaskar","नमस्ते","नमस्कार"]),
+};
+const MOR=NK(["morning","subah","subha","sakali","सुबह","सकाळी","सकाळ"]), AFT=NK(["afternoon","dopahar","dupari","दोपहर","दुपारी"]), EVE=NK(["evening","shaam","sham","sandhyakali","शाम","संध्याकाळी"]);
+
+const DIGIT_WORDS={zero:0,oh:0,shunya:0,sunya:0,"शून्य":0,one:1,won:1,ek:1,"एक":1,two:2,to:2,too:2,do:2,don:2,"दो":2,"दोन":2,three:3,tree:3,teen:3,tin:3,"तीन":3,four:4,for:4,char:4,chaar:4,"चार":4,five:5,paanch:5,panch:5,paach:5,"पांच":5,"पाच":5,six:6,chhe:6,che:6,chhah:6,saha:6,"छह":6,"छः":6,"छे":6,"सहा":6,seven:7,saat:7,sat:7,"सात":7,eight:8,aath:8,ath:8,"आठ":8,nine:9,nau:9,nine_:9,"नौ":9,"नऊ":9};
+function digitsFrom(text){
+  const s=norm(text).trim().split(" "); let out="";
+  s.forEach(w=>{ if(/^\d+$/.test(w)) out+=w; else if(w in DIGIT_WORDS) out+=DIGIT_WORDS[w]; });
+  return out;
+}
+
+function detect(text){
+  const s=norm(text);
+  if(S.awaiting==="rebook"){ if(has(s,KW.no)) return "no"; if(has(s,KW.yes)||has(s,KW.rebook)) return "yes"; }
+  if((has(s,KW.alter)&&has(s,KW.medword)) || has(s,KW.diag)) return "safety";
+  if(has(s,KW.family)) return "family";
+  if(has(s,KW.rebook)) return "rebook";
+  if(has(s,KW.hist)) return "hist";
+  if(has(s,KW.med)) return "med";
+  if(has(s,KW.queue)) return "queue";
+  if(has(s,KW.nav)) return "nav";
+  if(has(s,KW.help)) return "help";
+  if(has(s,KW.repeat)) return "repeat";
+  if(has(s,KW.lang)) return "lang";
+  if(has(s,KW.hello)) return "hello";
+  return null;
+}
+
+async function handleUser(text,conf=1){
+  setUser(text);
+  // OTP: spoken digits ("1 2 3 4", "ek do teen char") or typed
+  if(S.verified && !S.unlocked || S.screen==="home" && !S.unlocked){
+    const d=digitsFrom(text);
+    if(d.length>=4){ return tryOtp(d.slice(0,4)); }
+  }
+  const intent=detect(text);
+  if(!intent){
+    S.strikes++;
+    if(S.strikes>=2){ S.strikes=0; S.awaiting=null; openChips(); return speak(Y("chips")); }
+    S.awaiting="clarify"; return speak(Y("clarify"));
+  }
+  S.strikes=0; if(S.awaiting==="clarify") S.awaiting=null;
+  return runIntent(intent,text);
+}
+
+async function runIntent(intent,text=""){
+  switch(intent){
+    case "nav": return navNext();
+    case "queue": return sayQueue();
+    case "med": return medFlow(false);
+    case "hist": return medFlow(true);
+    case "family": return familyFlow();
+    case "rebook": return rebookFlow();
+    case "yes": return doBook(text);
+    case "no": S.awaiting=null; return speak(Y("declined"));
+    case "safety": return speak(Y("safety"));
+    case "help": return callHelp();
+    case "repeat": return replay();
+    case "lang": S.langReturn=S.screen==="home"?"home":"main"; go("lang"); return;
+    case "hello": return speak(Y("greet",P(),D(),S.ahead,mins()));
+  }
+}
+
+/* ---------- intent handlers ---------- */
+function navNext(){
+  const d=D(), n=d.steps.length;
+  if(S.screen!=="main") go("main",true);
+  if(S.step<n-1){ S.step++; renderDir(true); return speak(Y("step",S.step+1,L(d.steps[S.step].t))+(S.step===n-1?" "+Y("arrived"):"")); }
+  renderDir(); return speak(Y("lastStep",L(d.steps[n-1].t))+" "+Y("arrived"));
+}
+function sayQueue(){
+  if(S.screen!=="main") go("main",true);
+  flash("cardQueue");
+  if(S.ahead<=0) return speak(Y("turn",D()));
+  return speak(Y("queue",S.ahead,mins(),D()));
+}
+function medFlow(historyOnly){
+  if(S.screen==="main") flash("cardMed");
+  if(!S.verified && !S.unlocked) return speak(S.ahead<=0?Y("turnFirst"):Y("medLocked"));
+  if(!S.unlocked){ S.awaiting="otp"; focusOtp(); return speak(Y("askOtp")); }
+  if(historyOnly) return speak(L(P().trend.spoken));
+  return speak(medScript(false));
+}
+function medScript(fresh){
+  const p=P();
+  return [fresh?Y("unlockedIntro"):Y("medIntro"), ...p.meds.map(m=>L(m.plain)), Y("homeAdvice")+" "+L(p.advice), L(p.trend.spoken)].join(" ");
+}
+function tryOtp(code){
+  if(code===P().otp){
+    S.unlocked=true; S.verified=true; S.awaiting=null;
+    if(S.screen==="home"){ renderHome(); if(S.pendingDay14){ S.pendingDay14=false; return fireDay14(); } return speak(Y("homeWelcome",P())); }
+    renderMed(); setTimeout(()=>$("cardMed")?.scrollIntoView({behavior:"smooth",block:"start"}),100);
+    return speak(medScript(true));
+  }
+  const box=document.querySelector(".otpin"); if(box){ box.classList.remove("shake"); void box.offsetWidth; box.classList.add("shake"); }
+  return speak(Y("otpWrong"));
+}
+function callHelp(){ closeChips(); toast("🛎️ Helpdesk notified · Green Inquiry Desk (mock)"); return speak(Y("helpdesk")); }
+function replay(){ if(!S.last) return speak(Y("repeatNone"),{save:false}); return speak(S.last); }
+
+/* ================================================================
+   SCREEN ROUTER
+================================================================ */
+function go(scr,silent){
+  S.screen=scr;
+  document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("active",s.id==="s-"+scr));
+  $("dock").classList.toggle("on",scr==="main"||scr==="home");
+  $("homeBtn").classList.toggle("on",scr==="home");
+  if(scr==="scan") renderScan();
+  if(scr==="lang") renderLang();
+  if(scr==="main") renderMain();
+  if(scr==="home") renderHome();
+  localiseDock();
+}
+function localiseDock(){
+  $("replayLbl").textContent=T("replay");
+  $("homeLbl").textContent= S.screen==="home"? T("hospital") : T("homeCare");
+  $("homeBtn").firstElementChild.outerHTML = S.screen==="home" ? I.route.replace('width="22" height="22"','width="24" height="24"') : I.home;
+  updateMic();
+}
+
+/* ================================================================
+   SCREEN 1 — OPD slip
+================================================================ */
+function qrSVG(seed){
+  const N=25, cell=92/N; let h=seed.split("").reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7);
+  const rnd=()=>{ h^=h<<13; h>>>=0; h^=h>>17; h^=h<<5; h>>>=0; return h/4294967296; };
+  let r="";
+  const finder=(x,y)=>{ r+=`<rect x="${x*cell}" y="${y*cell}" width="${7*cell}" height="${7*cell}" fill="#111"/><rect x="${(x+1)*cell}" y="${(y+1)*cell}" width="${5*cell}" height="${5*cell}" fill="#FDFCF8"/><rect x="${(x+2)*cell}" y="${(y+2)*cell}" width="${3*cell}" height="${3*cell}" fill="#111"/>`; };
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+    const inF=(x<8&&y<8)||(x>N-9&&y<8)||(x<8&&y>N-9); if(inF) continue;
+    if(rnd()>0.52) r+=`<rect x="${x*cell}" y="${y*cell}" width="${cell+.2}" height="${cell+.2}" fill="#111"/>`;
+  }
+  finder(0,0);finder(N-7,0);finder(0,N-7);
+  return `<svg width="92" height="92" viewBox="0 0 92 92">${r}</svg>`;
+}
+function renderScan(){
+  const tabs=Object.entries(DB.patients).map(([k,p])=>`<button class="ptab ${k===S.pid?"on":""}" onclick="pickPatient('${k}')"><span class="pav">${p.name.en.split(" ").map(w=>w[0]).join("")}</span>${p.name.en.split(" ")[0]}<small>#${p.token} · ${p.tag.split(" ")[0]}</small></button>`).join("");
+  $("ptabs").innerHTML=tabs;
+  const p=P(), d=D(); const now=new Date();
+  const dt=now.toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"}), tm=now.toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"});
+  $("slip").innerHTML=`
+    <div class="hn">NAVJEEVAN CIVIC<br>MULTI-SPECIALTY HOSPITAL</div>
+    <div class="hs">नवजीवन सिविक मल्टी-स्पेशलिटी अस्पताल</div>
+    <hr><div style="text-align:center;font-weight:700">OPD REGISTRATION SLIP</div><hr>
+    <div class="row"><span>UHID</span><b>${p.uhid}</b></div>
+    <div class="row"><span>Name</span><b>${p.name.en.toUpperCase()}</b></div>
+    <div class="row"><span>Age/Sex</span><b>${p.age} / ${p.sex}</b></div>
+    <div class="row"><span>Dept</span><b>${d.slip.dept}</b></div>
+    <div class="row"><span>Doctor</span><b>${d.name.en.toUpperCase()}</b></div>
+    <div class="row"><span>Location</span><b>${d.slip.bldg} · Rm ${d.slip.room}</b></div>
+    <div class="row"><span>Date</span><b>${dt} ${tm}</b></div>
+    <hr>
+    <div class="tokrow">
+      <div style="flex:1"><div style="font-size:11px">TOKEN NO.</div><div class="tok">#${p.token}</div><div style="font-size:10.5px;margin-top:4px">Fee: ₹10 · PAID<br>Valid 24 hrs only</div></div>
+      <div class="qr">${qrSVG(p.uhid)}<div class="scanline"></div></div>
+    </div>
+    <div class="foot">📱 Scan QR for voice help · बोलकर मदद के लिए स्कैन करें</div>`;
+}
+function pickPatient(k){ resetPatient(k); S.lang=P().langs[0]; renderScan(); renderDrawer(); }
+function doScan(){
+  ac();
+  S.homeFrom="main"; S.langReturn="main";
+  const f=$("s-scan"); f.classList.add("scanning"); $("scanBtn").innerHTML="Scanning…";
+  tone([520],0.06);
+  setTimeout(()=>{ tone([880,1320],0.09); f.classList.remove("scanning"); $("scanBtn").innerHTML=`${I.qr} Scan OPD QR Code`; go("lang"); },1300);
+}
+
+/* ================================================================
+   SCREEN 2 — voice-first language picker
+================================================================ */
+function tileHTML(l){ return `<button class="ltile ${FULL.includes(l.c)?"full":""}" onclick="chooseLang('${l.c}')"><b>${l.n}</b><small>${l.e}</small></button>`; }
+function renderLang(){
+  $("langTok").textContent="#"+P().token;
+  const top=P().langs.concat(["en"]).filter((v,i,a)=>a.indexOf(v)===i);
+  $("lgridTop").innerHTML=top.map(c=>tileHTML(LANGS.find(l=>l.c===c))).join("");
+  $("lgrid").innerHTML=LANGS.filter(l=>!top.includes(l.c)).map(tileHTML).join("");
+}
+function listenLanguage(){
+  ac(); stopSpeaking();
+  const b=$("langMic");
+  if(!SR){ toast("Voice not supported here — tap your language"); return; }
+  if(S.listening){ try{rec.stop();}catch(e){} return; }
+  gotResult=false; hadError=false;
+  rec=new SR(); rec.lang="hi-IN"; rec.interimResults=false; rec.maxAlternatives=5;
+  S.listening=true; b.classList.add("live");
+  rec.onstart=()=>setTimeout(()=>S.listening&&chimeStart(),400);
+  rec.onresult=e=>{
+    gotResult=true; S.listening=false; b.classList.remove("live"); chimeStop();
+    const alts=[...e.results[0]].map(a=>norm(a.transcript));
+    for(const a of alts){ const hit=LANGS.find(l=>has(a,NK(l.k))); if(hit){ $("langHint").innerHTML=`Heard: <b>${hit.n}</b>`; return setTimeout(()=>chooseLang(hit.c),350); } }
+    $("langHint").innerHTML=`Heard “${esc(e.results[0][0].transcript)}” — please tap your language`;
+    speak(SAY.langPick.hi,{save:false,lang:"hi"});
+  };
+  rec.onerror=e=>{ hadError=true; S.listening=false; b.classList.remove("live"); if(e.error==="not-allowed") toast("Microphone blocked — please tap your language"); else { lowTone(); $("langHint").innerHTML="It's noisy — please tap your language below"; } };
+  rec.onend=()=>{ S.listening=false; b.classList.remove("live"); };
+  try{ rec.start(); }catch(e){ S.listening=false; b.classList.remove("live"); }
+}
+function chooseLang(c){
+  ac();
+  const l=LANGS.find(x=>x.c===c);
+  let notice=null;
+  if(FULL.includes(c)) S.lang=c;
+  else { S.lang=l.fb; notice=Y("fallback",l.e); toast(`${l.n}: full voice coming soon → ${S.lang==="hi"?"हिंदी":S.lang==="mr"?"मराठी":"English"}`); }
+  $("langBtnTxt").textContent=SHORT[S.lang]; $("langBtnTxt2").textContent=SHORT[S.lang];
+  document.documentElement.lang=S.lang;
+  if(S.langReturn==="home"){ go("home"); return speak((notice?notice+" ":"")+(S.unlocked?Y("homeWelcome",P()):Y("homeGate"))); }
+  go("main"); setUser("");
+  return speak((notice?notice+" ":"")+Y("greet",P(),D(),S.ahead,mins()));
+}
+
+/* ================================================================
+   SCREEN 3 — companion cards
+================================================================ */
+function arrowSVG(dir){
+  if(dir==="lift") return `<svg width="58" height="58" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"><rect x="4" y="2.5" width="16" height="19" rx="2.5"/><path d="M12 2.5v19"/><path d="M6.5 10l2.5-3 2.5 3z M12.5 14l2.5 3 2.5-3z" fill="#fff"/></svg>`;
+  const rot={straight:0,right:90,left:-90}[dir]||0;
+  return `<svg width="62" height="62" viewBox="0 0 24 24" style="transform:rotate(${rot}deg)"><path d="M12 2.5l7.5 8h-4.5v11h-6v-11H4.5z" fill="#fff"/></svg>`;
+}
+function renderDir(anim){
+  const d=D(), n=d.steps.length, s=d.steps[S.step], last=S.step===n-1;
+  const next=!last?d.steps[S.step+1]:null;
+  $("cardDir").innerHTML=`
+    <div class="chead"><span class="num ic-dir">${I.route}</span>${T("dirTitle")}<span class="sp"></span><span class="tier">${T("tier1")}</span></div>
+    <div class="dir">
+      <div class="arrow ${last?"done":""}">${arrowSVG(s.dir)}</div>
+      <div><div class="lm">${I.pin} ${L(s.lm)}</div><div class="txt">${L(s.t)}</div></div>
+    </div>
+    <div class="dots">${d.steps.map((_,i)=>`<i class="dot ${i<S.step?"done":i===S.step?"on":""}"></i>`).join("")}<span style="font-size:13px;font-weight:700;color:var(--ink2);margin-left:4px;white-space:nowrap">${T("stepOf",S.step+1,n)}</span></div>
+    <div class="nextrow">
+      <div class="nextprev">${next?`<b>${T("next")}:</b> ${L(next.lm)}`:`<b style="color:var(--green)">✓</b> ${T("reached")}`}</div>
+      ${next?`<button class="pillbtn" onclick="tapNext()">${T("nextStep")} →</button>`:`<button class="pillbtn light" onclick="S.step=0;renderDir();speak(Y('step',1,L(D().steps[0].t)))">↺ ${T("again")}</button>`}
+    </div>`;
+  if(anim){ const a=$("cardDir").querySelector(".arrow"); a.animate([{transform:"scale(.7)"},{transform:"scale(1.08)"},{transform:"scale(1)"}],{duration:450}); }
+}
+function tapNext(){ ac(); setUser(""); navNext(); }
+function ringSVG(frac,color){
+  const r=48,c=2*Math.PI*r;
+  return `<svg width="112" height="112" viewBox="0 0 112 112"><circle cx="56" cy="56" r="${r}" fill="none" stroke="#EFE5D6" stroke-width="11"/><circle cx="56" cy="56" r="${r}" fill="none" stroke="${color}" stroke-width="11" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-frac)}" style="transition:stroke-dashoffset .8s cubic-bezier(.3,1,.4,1)"/></svg>`;
+}
+function renderQueue(){
+  const d=D(), turn=S.ahead<=0;
+  const frac = S.initAhead? (S.initAhead-S.ahead+ .35)/(S.initAhead+.35) : 1;
+  $("cardQueue").innerHTML=`
+    <div class="chead"><span class="num ic-q">${I.clock}</span>${T("queueTitle")} · #${P().token}<span class="sp"></span><span class="live"><i></i>LIVE</span></div>
+    <div class="queue ${turn?"turn":""}">
+      <div class="ring">${ringSVG(turn?1:frac,turn?"var(--green)":"var(--teal)")}<div class="c">${turn?`<b style="font-size:30px;color:var(--green)">✓</b><small>${T("turnNow")}</small>`:`<b>${S.ahead}</b><small>${T("ahead")}</small>`}</div></div>
+      <div class="qinfo">
+        <div class="doc">${L(d.name)}</div><div class="dept">${L(d.dept)}</div>
+        <div class="wait">${turn?T("turnNow"):T("wait",mins())}</div>
+        <div class="calm">${turn?I.pin+" "+T("goRoom",L(d.room)):I.chair+" "+T("calm")}</div>
+      </div>
+    </div>`;
+}
+function stripSVG(color){
+  const c=PILL_COLORS[color], st=color==="white"?"#9aa":"rgba(0,0,0,.18)";
+  let pills=""; for(let i=0;i<2;i++)for(let j=0;j<4;j++) pills+=`<ellipse cx="${13+j*16}" cy="${14+i*16}" rx="5.6" ry="5.6" fill="${c}" stroke="${st}" stroke-width="1.3"/>`;
+  return `<svg width="74" height="46" viewBox="0 0 74 46"><rect x="1" y="1" width="72" height="44" rx="8" fill="#E9EDF0" stroke="#C9D0D5"/><rect x="1" y="1" width="72" height="7" rx="4" fill="${c}" stroke="${st}"/>${pills.replace(/cy="(\d+)"/g,(m,v)=>`cy="${+v+4}"`)}</svg>`;
+}
+function timeChip(t){ const ic={morning:SUN,afternoon:NOON,night:MOON}[t]; return `<span class="tchip ${t}">${ic}${T(t)}</span>`; }
+function renderMed(){
+  const p=P(), el=$("cardMed");
+  const head=`<div class="chead"><span class="num ic-m">${I.pill}</span>${T("medTitle")}<span class="sp"></span><span class="tier t2">${I.lock.replace('width="30" height="30"','width="12" height="12"')} ${T("tier2")}</span></div>`;
+  if(!S.verified && !S.unlocked){
+    el.innerHTML=head+`<div class="locked"><div class="lk">${I.lock}</div><p>${T("medLocked")}</p><div class="ghostmeds"><div></div><div></div><div></div></div></div>`;
+    return;
+  }
+  if(!S.unlocked){
+    el.innerHTML=head+`<span class="verified">${I.check} ${T("verified")}</span>
+      <div class="otpbox"><p>🔐 ${T("otpAsk",p.phone)}</p>
+      <div class="otpin"><input id="otpIn" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="one-time-code" onkeydown="if(event.key==='Enter')submitOtp()" oninput="this.value=this.value.replace(/\\D/g,'');if(this.value.length===4)submitOtp()"><button onclick="submitOtp()">${T("unlock")}</button></div></div>`;
+    return;
+  }
+  const tr=p.trend;
+  el.innerHTML=head+`<span class="verified" style="margin-bottom:10px">${I.check} ${T("verified")}</span>
+    ${p.meds.map((m,i)=>`<div class="med"><div class="strip">${stripSVG(m.color)}</div><div class="mt"><div class="plain"><span class="cw" style="--pc:${PILL_COLORS[m.color]}">${L(COLOR_NAME[m.color])}</span> ${L(m.plain).replace(/^[^:]+:\s*/,"")}</div><div class="times">${m.times.map(timeChip).join("")}</div><div class="nm">${L(COLOR_NAME[m.color])} · ${m.name}</div></div><button class="spk" onclick="setUser('');speak(L(P().meds[${i}].plain))" aria-label="Listen">${I.spk}</button></div>`).join("")}
+    <div class="advice"><span>${I.leaf}</span><span><b>${T("atHome")}:</b> ${L(p.advice)}</span></div>
+    <div class="trend ${tr.improving?"":"neutral"}" onclick="setUser('');speak(L(P().trend.spoken))" style="cursor:pointer"><span>${tr.improving?I.trendUp:I.clock}</span><span style="flex:1">${L(tr.label)}</span><span class="badge">${tr.improving?"↑ "+T("improving"):T("firstVisit")}</span></div>
+    <button class="famBtn" onclick="setUser('');familyFlow()">${I.wa} ${T("sendFamily")}</button>`;
+}
+function submitOtp(){ const v=$(S.screen==="home"?"otpIn2":"otpIn")?.value||""; if(v.length<4){ return; } setUser("•".repeat(4)); tryOtp(v); }
+function focusOtp(){ setTimeout(()=>{ const i=$(S.screen==="home"?"otpIn2":"otpIn"); if(i){ i.scrollIntoView({behavior:"smooth",block:"center"}); } },150); }
+function renderMain(){
+  $("mainTok").textContent="#"+P().token;
+  $("langBtnTxt").textContent=SHORT[S.lang];
+  const p=P(), hr=new Date().getHours();
+  const hi={en:"Namaste",hi:"नमस्ते",mr:"नमस्कार"}[S.lang], hon=S.lang==="hi"?" जी":"";
+  $("hello").innerHTML=`<div class="av">${L(p.name).split(" ").map(w=>w[0]).join("").slice(0,2)}</div><div style="flex:1;min-width:0"><div class="hl1">${hi}, ${L(p.name).split(" ")[0]}${hon} 🙏</div><div class="hl2">${L(DB.hospital.name)}</div></div><span class="tier">${I.lock.replace('width="30" height="30"','width="11" height="11"')} 24h</span>`;
+  renderDir(); renderQueue(); renderMed();
+}
+function flash(id){ const e=$(id); if(!e) return; e.scrollIntoView({behavior:"smooth",block:"nearest"}); e.animate([{boxShadow:"0 0 0 0 rgba(232,113,10,.0)"},{boxShadow:"0 0 0 5px rgba(232,113,10,.45)"},{boxShadow:"0 0 0 0 rgba(232,113,10,0)"}],{duration:1100}); }
+
+/* ================================================================
+   FAMILY MODE — 20-second WhatsApp-style recap
+================================================================ */
+function familyFlow(){
+  if(!S.verified && !S.unlocked) return speak(Y("medLocked"));
+  if(!S.unlocked){ S.awaiting="otp"; if(S.screen!=="main") go("main",true); focusOtp(); return speak(Y("askOtp")); }
+  return openFamily(true);
+}
+function recapText(){ const p=P(), d=D(); return [Y("famIntro",p,d), ...p.meds.map(m=>L(m.plain)), L(p.advice), L(p.trend.label)+".", Y("famOutro")].join(" "); }
+let famTimer=null;
+function openFamily(autoplay){
+  const p=P(), txt=recapText(), ov=$("famOv");
+  const bars=Array.from({length:34},(_,i)=>`<i style="height:${8+Math.round(Math.abs(Math.sin(i*1.7)*18+Math.cos(i*.6)*7))}px"></i>`).join("");
+  const time=new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"});
+  ov.innerHTML=`<div class="wa">
+    <div class="wh"><button onclick="closeFamily()" style="color:#fff">${I.back}</button><div class="av">👪</div><div style="flex:1;line-height:1.15"><b style="font-size:17px">${L(p.name).split(" ")[1]||""} ${S.lang==="en"?"Family":S.lang==="hi"?"परिवार":"कुटुंब"}</b><div style="font-size:12.5px;opacity:.8">SetuCare recap · ${T("famRecap")}</div></div></div>
+    <div class="wb">
+      <div class="bubble in" style="font-size:13.5px">🏥 ${L(DB.hospital.name)}<br><b>${L(p.name)}</b> · ${L(D().name)}<div class="meta">${time}</div></div>
+      <div class="bubble"><div class="vn"><button class="pb" id="vnPlay" onclick="playRecap()">${I.play}</button><div class="wave" id="wave">${bars}</div><span class="dur" id="vnDur">0:20</span></div>
+        <div class="tx">${esc(txt)}</div><div class="meta">${time} ✓✓</div></div>
+    </div>
+    <div class="wf"><button class="close" onclick="closeFamily()">✕</button><button class="share" onclick="shareRecap()">${I.wa} WhatsApp</button></div>
+  </div>`;
+  ov.classList.add("on");
+  if(autoplay) return playRecap();
+}
+async function playRecap(){
+  const bars=[...document.querySelectorAll("#wave i")], btn=$("vnPlay"); if(!btn) return;
+  if(btn.dataset.playing==="1"){ stopSpeaking(); return; }
+  btn.dataset.playing="1"; btn.innerHTML=I.pause;
+  const txt=recapText(), est=Math.max(12000,txt.length*62), t0=Date.now();
+  clearInterval(famTimer);
+  famTimer=setInterval(()=>{ const f=Math.min(.97,(Date.now()-t0)/est); bars.forEach((b,i)=>b.classList.toggle("p",i/bars.length<f)); const left=Math.max(0,20-Math.round(f*20)); const d=$("vnDur"); if(d) d.textContent="0:"+String(left).padStart(2,"0"); },150);
+  await speak(txt);
+  clearInterval(famTimer); bars.forEach(b=>b.classList.add("p")); if($("vnDur")) $("vnDur").textContent="0:20";
+  if(btn){ btn.dataset.playing="0"; btn.innerHTML=I.play; }
+}
+function shareRecap(){
+  const text="SetuCare · "+recapText();
+  if(navigator.share){ navigator.share({title:"SetuCare family recap",text}).catch(()=>{}); }
+  else window.open("https://wa.me/?text="+encodeURIComponent(text),"_blank","noopener");
+  toast("Recap shared ✓");
+}
+function closeFamily(){ clearInterval(famTimer); stopSpeaking(); $("famOv").classList.remove("on"); }
+
+/* ================================================================
+   SCREEN 4 — Post-visit Home Care
+================================================================ */
+function openHomeTab(){ ac(); setUser("");
+  if(S.screen==="home"){ leaveHome(); return; }
+  go("home");
+  return speak(S.unlocked?Y("homeWelcome",P()):Y("homeGate"));
+}
+function leaveHome(){ go(S.homeFrom==="direct"?"scan":"main"); }
+function openHomeDirect(){ ac(); S.homeFrom="direct"; S.langReturn="home"; go("lang"); }
+function nextSlot(text){
+  const s=norm(text||""); const d=new Date(); let add=(2-d.getDay()+7)%7; if(add<3) add+=7; d.setDate(d.getDate()+add);
+  let slot={t:"10:00 AM",w:{en:"at 10 AM in the morning",hi:"सुबह 10 बजे",mr:"सकाळी 10 वाजता"}};
+  if(has(s,AFT)) slot={t:"2:30 PM",w:{en:"at 2:30 in the afternoon",hi:"दोपहर ढाई बजे",mr:"दुपारी अडीच वाजता"}};
+  else if(has(s,EVE)) slot={t:"4:30 PM",w:{en:"at 4:30 in the evening",hi:"शाम साढ़े चार बजे",mr:"संध्याकाळी साडेचार वाजता"}};
+  const day=d.toLocaleDateString(LOCALE[S.lang],{weekday:"long",day:"numeric",month:"long"});
+  return {day, time:slot.t, spoken: S.lang==="en"?`${day}, ${slot.w.en}`:`${day}, ${L(slot.w)}`, token:"07"};
+}
+function fireDay14(){
+  S.day14=true; S.awaiting="rebook"; if(S.screen!=="home") go("home"); else renderHome();
+  setTimeout(()=>$("d14")?.scrollIntoView({behavior:"smooth",block:"start"}),100);
+  return speak(Y("day14",D()));
+}
+function rebookFlow(){
+  if(!S.unlocked){ S.pendingDay14=true; if(S.screen!=="home") go("home"); return speak(Y("homeGate")); }
+  return fireDay14();
+}
+function doBook(text){
+  if(S.awaiting!=="rebook" && !S.day14) return rebookFlow();
+  S.booked=nextSlot(text); S.awaiting=null; renderHome();
+  tone([660,880,1100],0.12);
+  return speak(Y("booked",D(),S.booked.spoken,S.booked.token));
+}
+function renderHome(){
+  const p=P(), d=D(), el=$("homeScroll");
+  $("homeTitle").textContent=T("homeTitle");
+  $("langBtnTxt2").textContent=SHORT[S.lang];
+  if(!S.unlocked){
+    el.innerHTML=`<div class="expired">⏳ ${T("expired")}</div>
+      <div class="card gate"><div class="lk">${I.lock}</div><div class="h2" style="font-size:21px">${T("vaultTitle")}</div>
+      <p class="sub" style="margin:6px 0 12px">🔐 ${T("otpAsk",p.phone)}</p>
+      <div class="otpin"><input id="otpIn2" inputmode="numeric" maxlength="4" placeholder="••••" onkeydown="if(event.key==='Enter')submitOtp()" oninput="this.value=this.value.replace(/\\D/g,'');if(this.value.length===4)submitOtp()"><button onclick="submitOtp()">${T("unlock")}</button></div>
+      <div class="hint" style="margin-top:10px">${S.lang==="en"?"Tip: you can also say the digits aloud.":S.lang==="hi"?"आप अंक बोलकर भी बता सकते हैं।":"तुम्ही अंक बोलूनही सांगू शकता."}</div></div>`;
+    return;
+  }
+  const day=S.day14?13:3;
+  const doses=[]; p.meds.forEach((m,i)=>m.times.forEach(t=>doses.push({t,m,i})));
+  doses.sort((a,b)=>["morning","afternoon","night"].indexOf(a.t)-["morning","afternoon","night"].indexOf(b.t));
+  let d14="";
+  if(S.booked){
+    d14=`<div class="card" id="d14"><div class="booked"><div style="font-size:30px">✅</div><div class="bd">${T("bookedT")}</div><div style="font-weight:700;margin-top:4px">${L(d.name)} · ${L(d.room)}</div><div class="bt">${S.booked.day} · ${S.booked.time}</div><div style="font-weight:700;color:var(--green);margin-top:2px">${T("reserved",S.booked.token)}</div></div></div>`;
+  } else if(S.day14){
+    d14=`<div class="card day14" id="d14"><div class="chead">🔔 ${T("dayOf",14)} · ${T("d14Title")}</div><div class="q">${esc(Y("day14",d))}</div>
+      <div class="btns"><button class="pillbtn" style="background:var(--saffron)" onclick="setUser('');doBook('')">✓ ${T("bookYes")}</button><button class="pillbtn light" onclick="setUser('');S.awaiting=null;speak(Y('declined'))">${T("notNow")}</button></div>
+      <div class="hint">🎙️ ${S.lang==="en"?"Or say: “Yes, book next week morning”":S.lang==="hi"?"या बोलिए: “हाँ, अगले हफ़्ते सुबह का बुक कर दो”":"किंवा बोला: “हो, पुढच्या आठवड्यात सकाळी बुक करा”"}</div></div>`;
+  }
+  el.innerHTML=`
+    <div class="hero"><div class="hs">${T("course")} · ${L(d.name)}</div><div class="hn">${L(p.name)}</div>
+      <div class="prog"><i style="width:${day/14*100}%"></i></div><div class="pl"><span>${T("dayOf",day)}</span><span>${T("tier2")} 🔓</span></div></div>
+    ${d14}
+    <div class="card"><div class="chead">${I.clock} ${T("reminders")}<span class="sp"></span><span class="tier t2">🔔 ${T("notifOn")}</span></div>
+      ${doses.map(x=>`<div class="notif"><div class="nt">${DOSE_CLOCK[x.t]}<small>${T(x.t)}</small></div><div style="flex-shrink:0">${stripSVG(x.m.color).replace('width="74" height="46"','width="52" height="32"')}</div><div class="nx">${L(COLOR_NAME[x.m.color])} · ${x.m.name.split(" ")[0]}</div><button class="spk" onclick="setUser('');speak(Y('doseNow',L(COLOR_NAME[P().meds[${x.i}].color]))+' '+L(P().meds[${x.i}].plain))">${I.spk}</button></div>`).join("")}
+    </div>
+    <div class="card alist"><div class="chead">${I.spk} ${T("savedRx")}</div>
+      <div class="ai"><button class="pb" onclick="setUser('');speak(medScript(false))">${I.play}</button><div class="at">${T("fullRx")}<small>${p.meds.length} · ${T("atHome")} · ${L(p.trend.label)}</small></div></div>
+      ${p.meds.map((m,i)=>`<div class="ai"><button class="pb" onclick="setUser('');speak(L(P().meds[${i}].plain))">${I.play}</button><div class="at">${L(COLOR_NAME[m.color])} · ${m.name}<small>${m.times.map(t=>T(t)).join(" + ")}</small></div></div>`).join("")}
+      <div class="ai"><button class="pb" style="background:#1FA855" onclick="setUser('');openFamily(true)">${I.play}</button><div class="at">${T("famRecap")}<small>0:20 · WhatsApp</small></div></div>
+    </div>
+    <div class="advice"><span>${I.leaf}</span><span><b>${T("atHome")}:</b> ${L(p.advice)}</span></div>`;
+}
+
+/* ================================================================
+   2-STRIKE RECOVERY CHIPS
+================================================================ */
+function openChips(){
+  $("chipsTitle").textContent=T("chipsTitle"); $("chipsSub").textContent=T("chipsSub");
+  $("chips").innerHTML=`
+    <button class="chip" onclick="chipGo('nav')"><span class="ci">${I.route}</span>${T("cDir")}</button>
+    <button class="chip" onclick="chipGo('queue')"><span class="ci">${I.clock}</span>${T("cQueue")}</button>
+    <button class="chip" onclick="chipGo('med')"><span class="ci">${I.pill}</span>${T("cMed")}</button>
+    <button class="chip help" onclick="chipGo('help')"><span class="ci">${I.phone}</span>${T("cHelp")}</button>`;
+  $("chipsOv").classList.add("on");
+}
+function closeChips(){ $("chipsOv").classList.remove("on"); }
+function chipGo(i){ closeChips(); setUser(""); S.strikes=0; if(i==="nav"){ renderDir(); return speak(Y("step",S.step+1,L(D().steps[S.step].t))); } return runIntent(i); }
+
+/* text fallback */
+const SAMPLES=["Hum lift ke paas aa gaye, ab kahan jaayein?","Mera number kab aayega?","Dawai kaise leni hai?","1 2 3 4","Pichli report se kya badlaav hai?","Kya main laal goli band kar sakta hoon?","Family ko bhejo","Haan, agle hafte subah ka book kar do","asdf qwerty"];
+function openType(){ $("typeSamples").innerHTML=SAMPLES.map(s=>`<button onclick="$('typeIn').value=this.textContent;submitType()">${esc(s)}</button>`).join(""); $("typeOv").classList.add("on"); setTimeout(()=>$("typeIn").focus(),200); }
+function closeType(){ $("typeOv").classList.remove("on"); }
+function submitType(){ const v=$("typeIn").value.trim(); if(!v) return; $("typeIn").value=""; closeType(); handleUser(v,1); }
+
+/* ================================================================
+   JUDGE DEMO CONTROLS DRAWER
+================================================================ */
+function openDrawer(){ renderDrawer(); $("drawer").classList.add("on"); $("drawerOv").classList.add("on"); }
+function closeDrawer(){ $("drawer").classList.remove("on"); $("drawerOv").classList.remove("on"); }
+function sw(on){ return `<span class="switch ${on?"on":""}"></span>`; }
+function renderDrawer(){
+  const p=P();
+  $("drawerBody").innerHTML=`
+    <button class="dbtn sa" onclick="closeDrawer();startGuided()">▶ Run guided judge demo (Eknath)</button>
+    <div class="dgroup"><h4>Switch patient / OPD slip</h4><div class="seg">
+      ${Object.entries(DB.patients).map(([k,x])=>`<button class="${k===S.pid?"on":""}" onclick="drawerPatient('${k}')">${x.name.en} <small>· #${x.token} · ${x.tag}</small></button>`).join("")}
+    </div></div>
+    <div class="dgroup"><h4>Current patient vault</h4>
+      <div style="display:flex;align-items:center;justify-content:space-between"><span style="font-weight:700">Mock OTP</span><span class="otpshow">${p.otp}</span></div>
+      <div class="hint">Registered phone ${p.phone}. Say “${p.otp.split("").join(" ")}” or type it.</div></div>
+    <div class="dgroup"><h4>Lifecycle</h4>
+      <div class="tog" onclick="toggleVerified()"><span>Simulate Pharmacist Verified</span>${sw(S.verified)}</div>
+      <button class="dbtn" onclick="advanceQueue()">⏭ Advance Queue <small style="opacity:.7">(${S.ahead>0?S.ahead+" ahead":"Your Turn"})</small></button>
+      <div class="tog" onclick="S.noisy=!S.noisy;renderDrawer();toast(S.noisy?'Noisy lobby armed — tap the mic':'Noisy lobby off')"><span>Simulate Noisy Lobby <small style="font-weight:500;color:var(--ink2)">(next mic tap)</small></span>${sw(S.noisy)}</div>
+      <button class="dbtn" onclick="triggerDay14()">🔔 Trigger Day 14 Home Notification</button>
+      <button class="dbtn alt" onclick="S.strikes=1;closeDrawer();if(S.screen==='scan'||S.screen==='lang')go('main');handleUser('xyz blah',0.2)">Force 2nd misunderstanding (chips)</button>
+      <button class="dbtn alt" onclick="resetAll()">↺ Reset everything</button>
+    </div>
+    <div class="dgroup"><h4>Text input fallback (no mic)</h4>
+      <div class="txtin"><input id="dIn" placeholder="Type as the patient would speak…" onkeydown="if(event.key==='Enter')drawerSend()"><button onclick="drawerSend()">Send</button></div>
+      <div class="samples">${SAMPLES.map(s=>`<button onclick="$('dIn').value=this.textContent;drawerSend()">${esc(s)}</button>`).join("")}</div>
+      <div class="hint">Replies stay in the selected language (${LANGS.find(l=>l.c===S.lang).n}) even when you mix English words.</div>
+    </div>
+    <div class="dgroup"><h4>Environment</h4><div class="hint">SpeechRecognition: <b>${SR?"available":"not available → text sheet"}</b><br>Voices loaded: <b>${VOICES.length}</b> · hi-IN: <b>${pickVoice("hi")?.name||"none"}</b> · mr-IN: <b>${pickVoice("mr")?.name||"fallback"}</b></div></div>`;
+}
+function drawerSend(){ const v=$("dIn").value.trim(); if(!v) return; $("dIn").value=""; closeDrawer(); if(S.screen==="scan"||S.screen==="lang"){ go("main"); } handleUser(v,1); }
+function drawerPatient(k){
+  const keepLang=S.lang; resetPatient(k); S.lang=keepLang; renderDrawer(); closeDrawer();
+  if(S.screen==="scan"||S.screen==="lang"){ go(S.screen); return; }
+  go("main"); setUser(""); speak(Y("greet",P(),D(),S.ahead,mins()));
+}
+function toggleVerified(){
+  S.verified=!S.verified; if(!S.verified){ S.unlocked=false; S.awaiting=null; }
+  renderDrawer(); if(S.screen==="main") renderMed();
+  if(S.verified){ S.awaiting="otp"; closeDrawer(); if(S.screen!=="main"&&S.screen!=="home") go("main"); flash("cardMed"); focusOtp(); setUser(""); return speak(Y("verifiedNow")); }
+}
+function advanceQueue(){
+  if(S.ahead<=0){ toast("Already your turn"); return; }
+  S.ahead--; renderDrawer(); if(S.screen==="main") renderQueue();
+  closeDrawer(); if(S.screen!=="main") go("main"); flash("cardQueue"); setUser("");
+  if(S.ahead===0){ tone([660,880,1100,1320],0.14); return speak(Y("turn",D())); }
+  if(S.ahead===1) return speak(Y("oneLeft"));
+  return speak(Y("queue",S.ahead,mins(),D()));
+}
+function triggerDay14(){
+  closeDrawer();
+  $("pushTx").textContent=Y("day14",D());
+  $("push").classList.add("on"); tone([880,1175],0.12);
+  clearTimeout(window._pt); window._pt=setTimeout(pushTap,1600);
+}
+function pushTap(){
+  clearTimeout(window._pt); $("push").classList.remove("on");
+  if(S.screen==="scan"||S.screen==="lang"){ S.homeFrom="direct"; }
+  setUser("");
+  if(!S.unlocked){ S.pendingDay14=true; go("home"); return speak(Y("homeGate")); }
+  return fireDay14();
+}
+function resetAll(){ stopSpeaking(); closeDrawer(); closeChips(); closeFamily(); resetPatient("eknath"); S.lang="hi"; S.homeFrom="main"; lastUser=""; S.last=""; go("scan"); }
+
+/* ================================================================
+   GUIDED JUDGE DEMO — "Incoming patient" end-to-end (Eknath, Hindi)
+================================================================ */
+let G={run:false};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function gstep(i,n,t){ $("gstep").textContent=`Guided demo ${i}/${n} · ${t}`; }
+async function startGuided(){
+  ac(); stopSpeaking(); closeDrawer();
+  G={run:true}; $("gbar").classList.add("on"); $("frame").classList.add("has-gbar");
+  const steps=[
+    ["Patient scans paper OPD slip", async()=>{ resetPatient("eknath"); S.lang="hi"; S.homeFrom="main"; S.langReturn="main"; go("scan"); await sleep(900); doScan(); await sleep(1700); }],
+    ["Picks Hindi by voice", async()=>{ $("langHint").innerHTML="Heard: <b>हिंदी</b>"; await sleep(700); await chooseLang("hi"); }],
+    ["Asks for directions (code-switched)", ()=>say("Hum lift ke paas aa gaye, ab kahan jaayein?")],
+    ["Asks about queue", ()=>say("Mera number kab aayega?")],
+    ["Queue advances to Your Turn", async()=>{ await advanceQueue(); await sleep(500); await advanceQueue(); }],
+    ["Asks about medicine before pharmacist check", ()=>say("Dawai kaise leni hai?")],
+    ["Pharmacist verifies (1-click)", ()=>toggleVerified()],
+    ["Speaks OTP digits", ()=>say("1 2 3 4")],
+    ["Safety guardrail", ()=>say("Kya main laal goli band kar sakta hoon?")],
+    ["Family Mode recap", async()=>{ await say("Family ko bhejo"); await sleep(600); closeFamily(); }],
+    ["Day 14 at home: voice rebooking", async()=>{ triggerDay14(); await sleep(1900); while(speakingNow) await sleep(200); await sleep(400); await say("Haan, agle hafte subah ka book kar do"); }],
+  ];
+  for(let i=0;i<steps.length;i++){
+    if(!G.run) return;
+    gstep(i+1,steps.length,steps[i][0]);
+    await steps[i][1]();
+    if(!G.run) return;
+    await sleep(900);
+  }
+  $("gstep").textContent="Guided demo complete ✓ — now try the mic yourself!";
+  setTimeout(()=>{ if(G.run) stopGuided(true); },4000);
+}
+async function say(text){ if(!G.run) return; const c=$("caption"); setUser(text); if(c) c.innerHTML=`<div class="you"><b>🗣</b> “${esc(text)}”</div>`; chimeStart(); await sleep(1100); if(!G.run) return; chimeStop(); return handleUser(text,1); }
+function stopGuided(keep){ G.run=false; $("gbar").classList.remove("on"); $("frame").classList.remove("has-gbar"); if(!keep) stopSpeaking(); }
+
+/* toast */
+function toast(t){ const e=$("toast"); e.textContent=t; e.classList.add("on"); clearTimeout(e._t); e._t=setTimeout(()=>e.classList.remove("on"),2600); }
+
+/* boot */
+resetPatient("eknath"); S.lang="hi"; go("scan");
+// Deep link: ?p=sunita&lang=mr skips straight into the companion (useful for QR codes on real slips)
+(function(){ const q=new URLSearchParams(location.search); const p=q.get("p"); if(p&&DB.patients[p]){ resetPatient(p); S.lang=P().langs[0]; renderScan(); if(q.get("lang")&&FULL.includes(q.get("lang"))){ S.lang=q.get("lang"); go("main"); } } })();
+</script>
+</body>
+</html>
